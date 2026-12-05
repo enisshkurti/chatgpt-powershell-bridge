@@ -8,6 +8,12 @@
 - Release: https://github.com/enisshkurti/chatgpt-powershell-bridge/releases/tag/v1.0.0
 - Release commit (tag `v1.0.0`): `bdca9ab`
 - CI: Python, Node, secret scan and packaging jobs green on `main`
+- Published assets (rebuilt after the installer fix):
+  - `CHATGPT-POWERSHELL-BRIDGE-v1.0.0-windows-x64.zip` — `981fd92e545bf3fce94d336428b06ca6b6d061ff2a926206ea610684b4a65a60`
+  - `CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.0.zip` — `a0b42eafe3df2b628858e57d6c6ad68ede87ff5d986a3f373b19d3a18eec3436`
+  - `CHATGPT-POWERSHELL-BRIDGE-native-host-v1.0.0.zip` — `040f894dacd55c8cfef82d8ddd971cad8c3444cd6c6820c3a66e70da33764233`
+- The `v1.0.0` tag points at the original release commit; the archive assets and `main`
+  include the later installer fix. Build from `main` for the corrected installer.
 
 This is the single authoritative status document. It records what is implemented, what was verified, and what remains.
 

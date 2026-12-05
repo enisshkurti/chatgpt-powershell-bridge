@@ -9,10 +9,15 @@ signed-in ChatGPT session (13/13 checks); see `docs/BROWSER_ACCEPTANCE.md`.
 - Previous stable release: `v1.0.0` (tag `bdca9ab`, assets rebuilt later)
 - Release candidates: `v1.0.1-rc.1` … `v1.0.1-rc.3` (pre-releases, superseded by the
   stable release)
-- Published checksums (`SHA256SUMS.txt`, verified after download):
-  - `CHATGPT-POWERSHELL-BRIDGE-v1.0.1-windows-x64.zip` — `fd4347e0028b79230118af68399e938b18ad1ce2777c2f490169cc47da371f19`
-  - `CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.1.zip` — `ac73fd2c2386010d29265d806eaee277d032e35e7ee2c8e1813858b1b331b0b9`
-  - `CHATGPT-POWERSHELL-BRIDGE-native-host-v1.0.1.zip` — `a4bfee20a0ae4d56244c24f57d2fc9e2e07a3ef168e97617cd222a5e783a843e`
+- Release: `v1.0.1` (tag on `b7dd166`, published as **Latest** by the tag workflow)
+- Published checksums (`SHA256SUMS.txt`, verified after download with `sha256sum -c`):
+  - `CHATGPT-POWERSHELL-BRIDGE-v1.0.1-windows-x64.zip` — `8fc7844d9082c3f52ac335c99da630d1e8b4df38aba64b4808068fb887fdba3f`
+  - `CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.1.zip` — `328983c7220c0a0503c5a05946856b8ef9f918d2f0ed5d039edd234e6ac5765b`
+  - `CHATGPT-POWERSHELL-BRIDGE-native-host-v1.0.1.zip` — `04110eb5f4cc1902dad3191990f4d156a1a653b1b34514eb9ce3ac9ddb5e0191`
+- The published archive was downloaded, checksum-verified, installed over the existing
+  installation and reports `host 1.0.1`; its extension is byte-identical to the
+  repository's (`content.js` hash `c5fcb430…`), and `Brave with Bridge.cmd` was written
+  again without any debugging port.
 - The published archive was downloaded, checksum-verified, installed into a disposable
   directory and diagnosed 8/8 (`host 1.0.1`) before the default installation was restored.
 - Audit findings and fixes: `docs/AUDIT_1.0.1.md`

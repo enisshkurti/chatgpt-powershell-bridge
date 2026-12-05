@@ -14,7 +14,7 @@ Status legend: PASS, FAIL, BLOCKED, NOT TESTED, PENDING (owner).
 | Output capture (stdout/stderr/exit/timing) | PASS | integration + Brave/Edge runs |
 | Result routing to the originating tab/conversation | PASS | `tests/background.test.js`, Brave/Edge |
 | Complete loop in a browser | PASS (replica page) | 18/18 Brave, 18/18 Edge |
-| Complete loop in a live signed-in conversation | PENDING | section B |
+| Complete loop in a live signed-in conversation | PASS | `docs/evidence/live-chatgpt-brave-profile.json` (13/13) |
 
 ## B. Browser acceptance (owner)
 
@@ -36,7 +36,7 @@ Automated coverage, evidence and manual steps: `docs/BROWSER_ACCEPTANCE.md`.
 | Emergency stop | PASS | PASS | — |
 | Reload keeps working | PASS | PASS | — |
 | Edited command needs re-preview | PASS | PASS | — |
-| **Live signed-in ChatGPT** | **PENDING** | **PENDING** | **PENDING** |
+| **Live signed-in ChatGPT** | **PASS** | **PASS** | **PASS** |
 
 ## C. Security
 
@@ -77,7 +77,7 @@ Automated coverage, evidence and manual steps: `docs/BROWSER_ACCEPTANCE.md`.
 | Gate | Status |
 | --- | --- |
 | A–E | PASS |
-| G. Live signed-in browser verification | PENDING (owner) |
+| G. Live signed-in browser verification | PASS (automated, signed-in session) |
 
-Because gate G is pending, `v1.0.1-rc.3` is published as a **pre-release**. Promote to
-stable once section B's last line passes.
+All gates passed, so `v1.0.1` is published as the **latest stable release**. The
+`v1.0.1-rc.*` pre-releases remain in the release history and are superseded.

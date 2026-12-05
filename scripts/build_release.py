@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import zipfile
@@ -45,6 +46,39 @@ def version() -> str:
     if not match:
         raise SystemExit("Could not read __version__ from bridge/__init__.py")
     return match.group(1)
+
+
+def check_tag(expected: str, tag: str) -> None:
+    """Refuse to build an archive whose version does not match the release tag."""
+    cleaned = tag.strip()
+    if cleaned.startswith("v"):
+        cleaned = cleaned[1:]
+    if cleaned == expected:
+        return
+    # Pre-release tags such as v1.0.1-rc.1 still describe version 1.0.1.
+    if cleaned.startswith(expected + "-"):
+        return
+    raise SystemExit(f"tag {tag!r} does not match version {expected!r}")
+
+
+def check_executable(expected: str) -> None:
+    """The bundled host must report the version being packaged."""
+    exe = DIST / "CPB-NativeHost.exe"
+    if not exe.exists():
+        return
+    import subprocess
+
+    try:
+        completed = subprocess.run(
+            [str(exe), "--version"], capture_output=True, text=True, timeout=60, shell=False
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise SystemExit(f"could not run the standalone host: {exc}") from exc
+    reported = (completed.stdout or "").strip()
+    if reported != expected:
+        raise SystemExit(
+            f"standalone host reports {reported!r}, expected {expected!r}; rebuild it first"
+        )
 
 
 def check_versions(expected: str) -> None:
@@ -100,10 +134,13 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def build(skip_checks: bool = False) -> None:
+def build(skip_checks: bool = False, expect_tag: str | None = None) -> None:
     current = version()
     if not skip_checks:
         check_versions(current)
+        check_executable(current)
+    if expect_tag:
+        check_tag(current, expect_tag)
 
     DIST.mkdir(exist_ok=True)
     exe = DIST / "CPB-NativeHost.exe"
@@ -116,10 +153,18 @@ def build(skip_checks: bool = False) -> None:
         ROOT / "install",
         ROOT / "scripts",
         ROOT / "tests",
+        ROOT / "docs",
         ROOT / "pyproject.toml",
         ROOT / "README.md",
         ROOT / "LICENSE",
         ROOT / "CHANGELOG.md",
+        ROOT / "RELEASE_NOTES.md",
+        ROOT / "PROJECT_STATUS.md",
+        ROOT / "ROADMAP.md",
+        ROOT / "SECURITY.md",
+        ROOT / "PRIVACY.md",
+        ROOT / "CONTRIBUTING.md",
+        ROOT / "CODE_OF_CONDUCT.md",
     ]
     entries = collect([path for path in source_paths if path.exists()], ROOT)
     for required in ("README.md", "LICENSE", "CHANGELOG.md"):
@@ -161,4 +206,9 @@ def build(skip_checks: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    build(skip_checks="--skip-checks" in sys.argv[1:])
+    arguments = sys.argv[1:]
+    tag_value = os.environ.get("CPB_RELEASE_TAG")
+    if "--expect-tag" in arguments:
+        index = arguments.index("--expect-tag")
+        tag_value = arguments[index + 1] if index + 1 < len(arguments) else ""
+    build(skip_checks="--skip-checks" in arguments, expect_tag=tag_value or None)

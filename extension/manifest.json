@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ChatGPT PowerShell Bridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Run PowerShell commands you explicitly approve from ChatGPT, locally and without copy-paste.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw49sb6BpDxBV+/36aHfLB9R2zV9mzweucAznXGhxn4n6uRaPXfAEy8EDRdVEKj7EHs+I6bc4vQpZ6aCsVLBWR7YYUmgyqAw1nFlj+baKIJD0A+Ahkik6v4NOtyBZvmloVdttRvayNvyslaocqzZPjuuTyLiu0ROqNHy7dG4CC5XKS0lMBo8Rrx7hUb3NxXYWOCF0Qo0zy2xXlVlKWXoaZAWxmQdmXtt+xte2riIl0UdQyxuPz644EMqA4XTOTxjFD7tMQBfxBncBAcxfEsTpBZVh28dlAX8hGrp/ALvB57qH+PBISMVc0YmltKLhPleyNc4kRa7pL2BtIdr97tlFpwIDAQAB",
   "minimum_chrome_version": "114",

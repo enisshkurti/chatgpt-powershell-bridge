@@ -1,0 +1,33 @@
+{
+  "browser": "brave",
+  "date": "2026-12-05T09:09:52.508Z",
+  "results": [
+    {
+      "check": "real origin page loaded",
+      "status": "PASS",
+      "detail": "https://chatgpt.com/"
+    },
+    {
+      "check": "content script mounted its UI host on chatgpt.com",
+      "status": "PASS",
+      "detail": "shadow host present"
+    },
+    {
+      "check": "extension popup loads",
+      "status": "PASS",
+      "detail": "v1.0.1"
+    },
+    {
+      "check": "native host connects from the real origin",
+      "status": "PASS",
+      "detail": "Connected"
+    },
+    {
+      "check": "no extension console errors on chatgpt.com",
+      "status": "PASS",
+      "detail": "none"
+    }
+  ],
+  "passed": 5,
+  "failed": 0
+}

@@ -1,0 +1,100 @@
+{
+  "browser": "brave",
+  "browserProduct": "Chrome/158.0.8127.108",
+  "extensionVersion": "v1.0.1",
+  "date": "2026-12-05T09:08:25.497Z",
+  "results": [
+    {
+      "name": "extension is installed and active",
+      "status": "PASS",
+      "detail": "popup reports v1.0.1"
+    },
+    {
+      "name": "native host connection (HELLO handshake)",
+      "status": "PASS",
+      "detail": "Connected"
+    },
+    {
+      "name": "PowerShell runtime detection",
+      "status": "PASS",
+      "detail": "5.1"
+    },
+    {
+      "name": "reset to simulation mode before the run",
+      "status": "PASS",
+      "detail": "Simulation"
+    },
+    {
+      "name": "code-block detection adds the Run with Bridge button",
+      "status": "PASS",
+      "detail": "1 button(s)"
+    },
+    {
+      "name": "clicking the button queues the command",
+      "status": "PASS",
+      "detail": "Queued for review — open the bridge extension to approve it."
+    },
+    {
+      "name": "approval preview shows command, directory and runtime",
+      "status": "PASS",
+      "detail": "Write-Output 'CPB_E2E_A' · C:\\Users\\PC · PowerShell 7+ (7.7.0) · risk low"
+    },
+    {
+      "name": "nothing executes before explicit approval",
+      "status": "PASS",
+      "detail": "no result before approval"
+    },
+    {
+      "name": "simulation mode previews without executing",
+      "status": "PASS",
+      "detail": "Simulated (not executed) · Simulation"
+    },
+    {
+      "name": "enabling real execution from settings",
+      "status": "PASS",
+      "detail": "Real execution"
+    },
+    {
+      "name": "real execution of a harmless command",
+      "status": "PASS",
+      "detail": "Completed, exit 0"
+    },
+    {
+      "name": "structured output capture (stdout, exit, duration)",
+      "status": "PASS",
+      "detail": "stdout captured (21 chars), duration 429 ms"
+    },
+    {
+      "name": "result insertion into the originating conversation",
+      "status": "PASS",
+      "detail": "inserted 289 chars into the same tab"
+    },
+    {
+      "name": "results are not inserted into another conversation",
+      "status": "PASS",
+      "detail": "This tab now shows a different conversation."
+    },
+    {
+      "name": "duplicate execution prevention",
+      "status": "PASS",
+      "detail": "Queued for review — open the bridge extension to approve it."
+    },
+    {
+      "name": "emergency stop cancels a running command",
+      "status": "PASS",
+      "detail": "Cancelled"
+    },
+    {
+      "name": "page reload keeps detection working",
+      "status": "PASS",
+      "detail": "1 button(s), bridge Connected"
+    },
+    {
+      "name": "edited command needs a fresh preview and is not executed",
+      "status": "PASS",
+      "detail": "Preview updated for the edited command — review it, then press Run again"
+    }
+  ],
+  "passed": 18,
+  "failed": 0
+}

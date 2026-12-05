@@ -83,7 +83,7 @@ background: history → map to tab/conversation → optional auto-insert (never 
 
 ## Design decisions
 
-- **No persistent shell (1.0.0).** Shared state between commands would make blast radius and cleanup harder to reason about. Isolated processes are the safe default; persistence is a roadmap item with an explicit opt-in.
+- **No persistent shell (1.0.x).** Shared state between commands would make blast radius and cleanup harder to reason about. Isolated processes are the safe default; persistence is a roadmap item with an explicit opt-in.
 - **Approval in the extension, not the page.** Page UI can be manipulated by page scripts. A chrome-extension page is not.
 - **Hash-bound two-step approval.** Prevents time-of-check/time-of-use: the executed string is provably the previewed string.
 - **Standalone executable.** PyInstaller packaging removes the Python prerequisite for ordinary users while keeping the source path fully supported.

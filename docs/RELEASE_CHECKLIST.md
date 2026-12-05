@@ -1,36 +1,42 @@
-# Release checklist — v1.0.0
+# Release checklist — v1.0.1
 
-Status legend: PASS, FAIL, BLOCKED, NOT TESTED, MANUAL VERIFICATION REQUIRED.
+Status legend: PASS, FAIL, BLOCKED, NOT TESTED, PENDING (owner).
 
 ## A. Functional (automated)
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Code-block detection heuristics | PASS | `tests/protocol.test.js` (8 tests) |
-| Command normalisation and preview data | PASS | prepare tests |
-| Local approval handshake | PASS | host + integration tests |
-| Real PowerShell execution | PASS | 11 integration tests |
-| Output capture (stdout/stderr/exit/timing) | PASS | integration tests |
-| Result return to extension | PASS | `EXEC_FINISHED` event tests |
-| Result insertion into ChatGPT | NOT TESTED | requires live browser |
-| Complete loop in a browser | MANUAL VERIFICATION REQUIRED | section B |
+| Code-block detection heuristics | PASS | `tests/protocol.test.js` |
+| Queue reaches the host with the command | PASS | `tests/background.test.js` |
+| Local approval handshake, single use, binding | PASS | `tests/test_host.py`, `tests/test_approvals.py` |
+| Edited command requires a fresh preview | PASS | `tests/background.test.js` |
+| Real PowerShell execution | PASS | `tests/test_integration.py` (11) |
+| Output capture (stdout/stderr/exit/timing) | PASS | integration + Brave/Edge runs |
+| Result routing to the originating tab/conversation | PASS | `tests/background.test.js`, Brave/Edge |
+| Complete loop in a browser | PASS (replica page) | 18/18 Brave, 18/18 Edge |
+| Complete loop in a live signed-in conversation | PENDING | section B |
 
-## B. Browser acceptance (manual, per browser)
+## B. Browser acceptance (owner)
 
-For Chrome, Edge and Brave:
+Automated coverage, evidence and manual steps: `docs/BROWSER_ACCEPTANCE.md`.
 
-- [ ] Load unpacked extension; status shows Connected.
-- [ ] PowerShell runtime detected.
-- [ ] Code block shows *Run with Bridge*.
-- [ ] Queue appears in the popup with risk level.
-- [ ] Simulated run reports "Simulated (not executed)".
-- [ ] Enable real execution; `Get-Date` returns real output.
-- [ ] Insert places the result in the same conversation.
-- [ ] A second conversation does not receive the first result.
-- [ ] Emergency stop cancels a running `Start-Sleep`.
-- [ ] Reloading the page preserves no stale approval.
-
-Status: **MANUAL VERIFICATION REQUIRED** (none of the three was automated in this release).
+| Item | Brave | Edge | Chrome |
+| --- | --- | --- | --- |
+| Extension loads | PASS | PASS | BLOCKED |
+| Host connects | PASS | PASS | — |
+| Runtime detected | PASS | PASS | — |
+| Code block shows *Run with Bridge* | PASS | PASS | — |
+| Preview (command, dir, runtime, risk) | PASS | PASS | — |
+| Simulation does not execute | PASS | PASS | — |
+| Real execution completes | PASS | PASS | — |
+| Structured output | PASS | PASS | — |
+| Insertion into the same conversation | PASS | PASS | — |
+| No cross-conversation insertion | PASS | PASS | — |
+| Duplicate prevention | PASS | PASS | — |
+| Emergency stop | PASS | PASS | — |
+| Reload keeps working | PASS | PASS | — |
+| Edited command needs re-preview | PASS | PASS | — |
+| **Live signed-in ChatGPT** | **PENDING** | **PENDING** | **PENDING** |
 
 ## C. Security
 
@@ -38,57 +44,40 @@ Status: **MANUAL VERIFICATION REQUIRED** (none of the three was automated in thi
 | --- | --- | --- |
 | Simulation default | PASS | config defaults + tests |
 | No execution without approval | PASS | tests |
-| Approval invalidated by edits | PASS | tests |
-| Origin validation | PASS | tests + process exit test |
-| Replay protection | PASS | tests |
-| Timeout and cancellation | PASS | integration tests |
-| Sensitive output not auto-submitted | PASS | redaction + popup guard |
-| Emergency stop | PASS (host) / MANUAL (UI) | tests |
-| Known vulnerabilities in dependencies | PASS | no runtime dependencies |
-| Limitations documented | PASS | SECURITY.md, THREAT_MODEL.md |
+| Token bound to command/cwd/runtime, single use | PASS | `test_approvals.py` |
+| Tokens not persisted in extension storage | PASS | `tests/background.test.js` |
+| Origin allow-list | PASS | `test_security.py`, rejected-launch test |
+| Process containment (job objects) | PASS | `tests/test_jobobject.py` |
+| Sensitive output held from auto-submit | PASS | redaction tests |
+| No secrets / owner paths in the tree | PASS | gitleaks, manual review |
 
-## D. Installation
+## D. Packaging and integrity
 
-| Item | Status |
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Version consistent (`bridge`, manifest, pyproject, changelog) | PASS | `scripts/build_release.py` |
+| Tag matches packaged version | PASS | `--expect-tag` in the release workflow |
+| Bundled executable reports the packaged version | PASS | `check_executable()` |
+| Deterministic archives + `SHA256SUMS.txt` | PASS | fixed zip timestamps |
+| Documentation included in the archive | PASS | build output |
+| CI green | PASS | Python, Node, packaging, secret scan |
+
+## E. Installation
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Fresh install from the published archive, no Python | PASS | `scripts/verify_installer.sh` |
+| Diagnostics 8/8 | PASS | installer output |
+| Upgrade from published v1.0.0 keeps settings | PASS | `scripts/verify_installer.sh` |
+| Uninstall keeps data | PASS | earlier cycle |
+| Uninstall `-Purge` removes data | PASS | `scripts/verify_installer.sh` |
+
+## F. Release decision
+
+| Gate | Status |
 | --- | --- |
-| Clean install | PASS |
-| Diagnostics 8/8 | PASS |
-| Repair | PASS |
-| Uninstall | PASS |
-| Reinstall | PASS |
-| Python launcher path | PASS |
-| Standalone exe path | PASS |
-| Windows 10 | NOT TESTED |
+| A–E | PASS |
+| G. Live signed-in browser verification | PENDING (owner) |
 
-## E. Open source
-
-| Item | Status |
-| --- | --- |
-| MIT license | PASS |
-| Third-party licensing reviewed | PASS (stdlib + dev tools only) |
-| README and docs complete | PASS |
-| Contribution guidelines | PASS |
-| No proprietary material | PASS |
-
-## F. Publication safety
-
-| Item | Status |
-| --- | --- |
-| Secret scan of tracked files | PASS |
-| Git history reviewed | PASS (new repository, no prior history) |
-| No private paths or owner-specific identifiers | PASS |
-| Repository owner verified | PASS |
-| Release artifacts inspected | PASS |
-
-## G. Release
-
-| Item | Status |
-| --- | --- |
-| Version consistency | PASS |
-| Archives + SHA-256 built | PASS |
-| CI configured | PASS |
-| CI executed on GitHub | PASS (Python, Node, secret scan, packaging all green on `main`) |
-| Release notes | PASS |
-| Release decision documented | PASS |
-
-**Decision:** stable v1.0.0 published with the browser matrix explicitly documented as manual verification required, because no automated browser run was possible. This is disclosed in README, COMPATIBILITY and TEST_REPORT rather than presented as tested.
+Because gate G is pending, `v1.0.1-rc.1` is published as a **pre-release**. Promote to
+stable once section B's last line passes.

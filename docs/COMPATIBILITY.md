@@ -22,14 +22,19 @@ This table records what was actually verified, not what is expected to work.
 
 ## Browsers
 
-| Browser | Native host registration | Extension UI end to end |
-| --- | --- | --- |
-| Google Chrome | Verified (HKCU key + manifest) | NOT TESTED |
-| Microsoft Edge | Verified | NOT TESTED |
-| Brave | Verified | NOT TESTED |
-| Chromium (other) | Registration key not written by the installer | NOT TESTED |
+| Browser | Version | Native host registration | Automated end-to-end |
+| --- | --- | --- | --- |
+| Brave | 158.1.100.62 | Verified | **18/18 checks PASS** |
+| Microsoft Edge | 158.0.4370.61 | Verified | **18/18 checks PASS** |
+| Google Chrome | 158.0.8127.108 | Verified | **BLOCKED** — Chrome ignores `--load-extension` since 137 and blocks `chrome-extension://` pages under automation (`ERR_BLOCKED_BY_CLIENT`) |
+| Chromium (other) | — | Registration key not written by the installer | NOT TESTED |
 
-The extension requires Manifest V3 and Chrome 114+ (the manifest declares `minimum_chrome_version`). End-to-end UI verification needs a person to load the unpacked extension and use a signed-in ChatGPT session; it was not performed automatically in this release.
+The extension requires Manifest V3 and Chrome 114+ (the manifest declares
+`minimum_chrome_version`). The automated runs load the unmodified extension into a real
+browser, serve a replica of the ChatGPT markup on the real origin, and drive the queue,
+approval, real execution and insertion through the actual UI
+(`tests/browser/e2e.cjs`). What remains is a signed-in ChatGPT session, which needs the
+owner; see `docs/BROWSER_ACCEPTANCE.md`.
 
 ## Python (source installation)
 

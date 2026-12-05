@@ -35,12 +35,14 @@ Tools that offer "AI runs shell commands" usually do it by removing you from the
 | Windows 10 | Not tested (should work; same PowerShell and Native Messaging APIs) |
 | Windows PowerShell 5.1 | Tested |
 | PowerShell 7.7 | Tested |
-| Google Chrome | Extension not end-to-end tested in this release; native host registration verified |
-| Microsoft Edge | Extension not end-to-end tested in this release; native host registration verified |
-| Brave | Extension not end-to-end tested in this release; native host registration verified |
+| Google Chrome | Blocked under automation by Chrome 158 (extension loading); manual procedure provided |
+| Microsoft Edge | 18/18 automated browser checks passed |
+| Brave | 18/18 automated browser checks passed (primary target) |
+| Signed-in ChatGPT conversation | Pending owner acceptance (see `docs/BROWSER_ACCEPTANCE.md`) |
 | macOS / Linux | Not supported |
 
-See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for exactly what was and was not verified.
+See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for exactly what was and was not verified, [docs/BROWSER_ACCEPTANCE.md](docs/BROWSER_ACCEPTANCE.md) for the
+browser acceptance run and the remaining manual step, and [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for evidence.
 
 ## Architecture
 
@@ -105,7 +107,7 @@ Nothing in page content, AI output or terminal output can approve or start a com
 - PowerShell scripts are passed as a UTF-16LE `-EncodedCommand` argument, so quoting cannot inject or alter syntax.
 - Child processes are terminated on timeout, cancellation, emergency stop or host shutdown.
 - Output is redacted for common credential shapes before storage or display; anything flagged sensitive is never auto-submitted.
-- Execution is isolated per command. There is no persistent shell session in 1.0.0.
+- Execution is isolated per command. There is no persistent shell session in this version.
 
 Known limits are documented honestly: the risk classifier is advisory, redaction is best-effort, and working-directory rules are not a filesystem sandbox. Read [SECURITY.md](SECURITY.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) before enabling real execution.
 

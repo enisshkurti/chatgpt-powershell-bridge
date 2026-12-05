@@ -68,9 +68,19 @@ Scope: the browser extension, the native messaging host, the PowerShell executio
 
 **Threat:** a command hangs, spawns children, or floods output.
 
-**Controls:** per-command timeout (default 120 s, max 600), output caps (256 KiB per stream, max 4 MiB), child-tree termination via `taskkill /T /F` on Windows, cancellation, emergency stop, host exits when the browser disconnects and stops its children.
+**Controls:** per-command timeout (default 120 s, max 600), output caps (256 KiB per
+stream, max 4 MiB), cancellation, emergency stop, and Windows Job Object containment
+(`security/jobobject.py`): the spawned process is assigned to a job with
+`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, cancellation calls `TerminateJobObject`, and
+closing the job handle on completion or host exit terminates anything still inside.
+`taskkill /T /F` remains as a fallback when a job cannot be created. The host exits when
+the browser disconnects and stops its children.
 
-**Residual:** commands that detach from the process tree (services, scheduled tasks, `Start-Process` without job containment) may outlive the bridge. Job Object containment is on the roadmap.
+**Residual:** this is process containment, not a sandbox. A process created with
+`CREATE_BREAKAWAY_FROM_JOB` — or already owned by a job that forbids nesting — can leave
+the container, and a Windows service or scheduled task started by the command is owned
+by the service manager, not by the job. The command still runs with the user's full
+rights and can read or write anything that user can.
 
 ### T8 — Supply chain
 

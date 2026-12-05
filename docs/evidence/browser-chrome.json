@@ -1,0 +1,20 @@
+{
+  "browser": "chrome",
+  "browserProduct": "Chrome/158.0.8127.108",
+  "extensionVersion": "",
+  "date": "2026-12-05T09:06:47.197Z",
+  "results": [
+    {
+      "name": "extension is installed and active",
+      "status": "FAIL",
+      "detail": "the popup page is blocked and the service worker never started"
+    },
+    {
+      "name": "harness",
+      "status": "FAIL",
+      "detail": "extension did not load; aborting browser checks"
+    }
+  ],
+  "passed": 0,
+  "failed": 2
+}

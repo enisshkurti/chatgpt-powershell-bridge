@@ -12,6 +12,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from security.jobobject import JobObject
 from security.redact import redact
 
 READ_CHUNK = 8192
@@ -46,8 +47,10 @@ def build_command_line(runtime_path: str, command: str) -> list[str]:
     ]
 
 
-def _terminate(process: subprocess.Popen[bytes]) -> None:
+def _terminate(process: subprocess.Popen[bytes], job: JobObject | None = None) -> None:
     if process.poll() is not None:
+        return
+    if job is not None and job.active and job.terminate():
         return
     if os.name == "nt":
         try:
@@ -112,6 +115,7 @@ class Execution:
     timed_out: bool = False
     finished: threading.Event = field(default_factory=threading.Event)
     result: dict[str, Any] | None = None
+    job: JobObject | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def request_cancel(self) -> bool:
@@ -119,7 +123,7 @@ class Execution:
             return False
         self.cancel_requested = True
         if self.process is not None:
-            _terminate(self.process)
+            _terminate(self.process, self.job)
         return True
 
 
@@ -180,6 +184,19 @@ class Executor:
         with self._lock:
             self._active[execution.execution_id] = execution
 
+        # Contain the process tree before the script has a chance to spawn
+        # children. If the job cannot be created (unusual Windows setups,
+        # non-Windows), execution still proceeds and cancellation falls back
+        # to taskkill /T.
+        job = JobObject()
+        if job.active and execution.process is not None:
+            if job.assign(execution.process.pid):
+                execution.job = job
+            else:
+                job.close()
+        else:
+            job.close()
+
         thread = threading.Thread(
             target=self._run,
             args=(execution, on_finish),
@@ -214,7 +231,7 @@ class Executor:
         except subprocess.TimeoutExpired:
             execution.timed_out = True
             status = "TIMEOUT"
-            _terminate(process)
+            _terminate(process, execution.job)
             try:
                 exit_code = process.wait(timeout=15)
             except subprocess.TimeoutExpired:
@@ -232,6 +249,11 @@ class Executor:
 
         out_reader.join(timeout=10)
         err_reader.join(timeout=10)
+
+        # Closing the job kills anything the command left behind and releases
+        # the kernel handle.
+        if execution.job is not None:
+            execution.job.close()
 
         stdout_raw = b"".join(execution.stdout).decode("utf-8", errors="replace")
         stderr_raw = b"".join(execution.stderr).decode("utf-8", errors="replace")

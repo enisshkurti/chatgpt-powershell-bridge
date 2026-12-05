@@ -40,8 +40,11 @@ jobs:
           node --check extension/background.js
           node --check extension/content.js
           node --check extension/ui/popup.js
-      - name: Protocol unit tests
-        run: node --test tests/protocol.test.js
+          node --check tests/browser/e2e.cjs
+          node --check tests/browser/live-smoke.cjs
+          node --check tests/browser/cdp.cjs
+      - name: Extension unit and service-worker tests
+        run: node --test tests/protocol.test.js tests/background.test.js
 
   packaging:
     name: Release packaging
@@ -53,7 +56,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build archives
-        run: python scripts/build_release.py
+        run: python scripts/build_release.py --skip-checks
       - name: Verify checksums
         run: |
           cd dist

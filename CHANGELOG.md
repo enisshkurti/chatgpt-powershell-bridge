@@ -2,6 +2,59 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-05
+
+Security and correctness release after an independent audit of 1.0.0. The extension's
+approval queue could never reach the native host, so 1.0.0's queue path was unusable;
+several isolation and replay details are fixed as well. No feature scope was added.
+
+### Fixed
+
+- `PREPARE` was sent without the command text (the queue passed `undefined`), so every
+  queued command failed with `COMMAND_REQUIRED`. This made the end-to-end flow
+  impossible in 1.0.0. Covered by new service-worker regression tests.
+- Approving an edited command executed the **previously** prepared command text while
+  the popup showed the new one. An edited command now resets the approval, is
+  re-previewed, and needs a second explicit confirmation.
+- Result insertion could fall back to an arbitrary ChatGPT tab, or to the last result
+  when the requested execution was unknown. Insertion now requires the exact result,
+  tab and conversation that produced it.
+- The content script accepted an insertion into a different conversation when the
+  originating conversation could no longer be determined.
+- The popup reported failure for actions that succeeded (`Insert`/`Insert & send`
+  returned `INSERTED` instead of `OK`), and a command edit was reported as a raw
+  `PREVIEW_UPDATED` status.
+- The approval popup was rejected as an untrusted sender when opened in a tab instead
+  of the toolbar popup.
+- A 30-second duplicate window blocked deliberately re-running the same code block;
+  duplicate protection now covers only the queue and a 1.5 s double-click guard.
+- Approval tokens and binding hashes were written to `chrome.storage.local`; they are
+  no longer persisted, and a restored item is re-prepared before it can run.
+
+### Added
+
+- Windows Job Object containment per execution (`security/jobobject.py`): the whole
+  process tree is assigned to a job with `KILL_ON_JOB_CLOSE`, so cancellation and host
+  exit terminate grandchildren as well. Verified with a real grandchild process.
+- Browser acceptance harness (`tests/browser/`) driving an unmodified extension in a
+  real Brave/Edge process over the DevTools protocol, plus a live-origin smoke check.
+- Service-worker regression suite (`tests/background.test.js`, 13 tests) with a Chrome
+  and Native Messaging stub.
+- `tests/test_jobobject.py` (3 containment tests).
+
+### Changed
+
+- Release archives include the documentation set (`docs/`, policy and status files).
+- `scripts/build_release.py` refuses a tag/version mismatch and verifies the bundled
+  executable's reported version before packaging.
+
+### Documentation
+
+- `docs/AUDIT_1.0.1.md` records the audit findings and their resolution.
+- `docs/TEST_REPORT.md` reconciles the previously reported test totals.
+- `docs/BROWSER_ACCEPTANCE.md` documents the acceptance run and the remaining manual
+  step on a signed-in ChatGPT session.
+
 ## [1.0.0] - 2026-12-05
 
 First public release. This replaces the earlier simulation-only prototype with a working, approval-based bridge.

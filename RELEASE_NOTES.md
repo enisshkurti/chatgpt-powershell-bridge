@@ -1,21 +1,60 @@
-# CHATGPT-POWERSHELL-BRIDGE v1.0.0 — First Public Release
+# CHATGPT-POWERSHELL-BRIDGE v1.0.1-rc.1 — Audit and browser-verification release candidate
 
-The first stable, working release. It turns the earlier simulation-only prototype into a real, approval-based bridge between ChatGPT Web and Windows PowerShell.
+This is a **release candidate**, not a stable release. It fixes defects found in an
+independent audit of 1.0.0, adds the missing browser verification harness, and hardens
+process containment. It does not add features.
 
-## What you can do now
+Why a candidate: the last acceptance gate — observing the bridge in a **signed-in**
+ChatGPT conversation in the owner's browser — requires a person. Until that is done the
+gate is pending and the release stays explicitly labelled `rc`.
 
-- Ask ChatGPT for a PowerShell command, press **Run with Bridge** under the code block, review the exact command, directory, runtime and risk in the extension, then approve it.
-- Get structured output back — stdout, stderr, exit code, duration, working directory — and insert it into the same conversation.
-- Keep real execution off by default; simulation mode validates everything without running it.
+## Fixed in 1.0.1
 
-## Highlights
+- **The queue could never reach the host.** `PREPARE` was sent without the command text,
+  so every queued block failed with `COMMAND_REQUIRED`. This made 1.0.0's end-to-end flow
+  impossible; it is now covered by service-worker regression tests.
+- **Edited commands ran the old text.** Editing a command in the popup and pressing
+  *Run* executed the previously prepared text. An edit now resets the approval, is
+  re-previewed, and needs a second confirmation.
+- **Result insertion could land in the wrong conversation.** Two fallbacks were removed:
+  "any ChatGPT tab" and "the last result". Insertion now requires the exact result, tab
+  and conversation.
+- **Approval tokens at rest.** Tokens and binding hashes were written to
+  `chrome.storage.local`; they no longer are.
+- **Popup rejected in a tab.** The approval page was only trusted as the toolbar popup.
+- **30-second lockout.** Re-running the same code block was blocked; duplicate protection
+  now covers only the queue plus a 1.5 s double-click guard.
+- **UI reported false failures** for successful insertions and for command edits.
 
-- **Approval you can verify.** Every run needs a single-use token bound to the command, directory and runtime. Editing the command invalidates it.
-- **PowerShell 5.1 and 7+.** Detected automatically, selectable per request.
-- **Bounded execution.** Timeout, cancellation, emergency stop, child-process termination.
-- **Honest security.** Advisory risk labels, best-effort secret redaction, sensitive output held from automatic submission, and a threat model that states the residual risks.
-- **No Python required.** A standalone `CPB-NativeHost.exe` is included.
-- **Per-user install.** No administrator rights, no execution-policy changes, clean uninstall.
+## Added in 1.0.1
+
+- **Windows Job Object containment.** Every execution is assigned to a job with
+  `KILL_ON_JOB_CLOSE`; cancellation and host exit now terminate grandchildren. Verified
+  with a real `Start-Process` grandchild.
+- **Browser acceptance harness** (`tests/browser/`): drives the unmodified extension in a
+  real Brave/Edge process, executes real PowerShell, and verifies insertion routing.
+- **Service-worker test suite** (13 tests) and **containment tests** (3 tests).
+
+## Verification
+
+| Suite | Result |
+| --- | --- |
+| Python | 88 collected, 87 passed, 1 skipped |
+| Node | 21 passed |
+| Browser — Brave 158 | 18/18 checks |
+| Browser — Edge 158 | 18/18 checks |
+| Browser — Chrome 158 | blocked by the browser under automation |
+| Live origin smoke (signed out) | 5/5 |
+| Installer (fresh, upgrade, purge) | 7/7 |
+
+Full detail and evidence files: `docs/TEST_REPORT.md`, `docs/BROWSER_ACCEPTANCE.md`,
+`docs/evidence/`. Audit findings: `docs/AUDIT_1.0.1.md`.
+
+## Still pending
+
+Detection and composer insertion on a **live signed-in** ChatGPT session. The steps are
+in `docs/BROWSER_ACCEPTANCE.md`; once they pass, 1.0.1 can be promoted to stable without
+further code changes.
 
 ## Install
 
@@ -23,33 +62,12 @@ The first stable, working release. It turns the earlier simulation-only prototyp
 powershell -NoProfile -ExecutionPolicy Bypass -File install\install.ps1
 ```
 
-Then load `%LOCALAPPDATA%\ChatGptPowerShellBridge\app\extension` as an unpacked extension in Chrome, Edge or Brave. Full steps: `docs/INSTALLATION.md`.
+Load `%LOCALAPPDATA%\ChatGptPowerShellBridge\app\extension` as an unpacked extension in
+Brave, Edge or Chrome, then enable real execution in the popup settings. Simulation mode
+is on by default. Verify the download against `SHA256SUMS.txt`.
 
-Verify the download against `SHA256SUMS.txt`.
+## Upgrading from 1.0.0
 
-## Verified
-
-- 92 automated tests pass (84 Python, 8 Node), 1 skipped for environment reasons.
-- 11 end-to-end tests execute real PowerShell through the full approval handshake.
-- Installer cycle on Windows 11 26100: install, diagnostics 8/8, repair, uninstall, reinstall.
-- Standalone executable executes commands with no Python installed.
-
-## Not verified in this release
-
-The extension UI was **not** exercised end to end in a live browser by the maintainer's automated run. Chrome, Edge and Brave are documented as *NOT TESTED* for the UI; native host registration for all three was verified. Windows 10 was not tested. Please open an issue with the diagnostic output if something does not work in your environment.
-
-## Known limitations
-
-- ChatGPT's DOM can change and break code-block detection; execution safety is unaffected.
-- Risk classification is advisory; it is not a sandbox.
-- Redaction cannot catch every secret format.
-- No persistent shell session between approvals.
-- Binaries are unsigned; check the checksums or build from source.
-
-## Requirements
-
-Windows 10/11 x64, a Chromium browser (Chrome 114+), and PowerShell 5.1 or 7+.
-
-## License
-
-MIT. This is an independent project, not affiliated with, endorsed by, or sponsored by OpenAI or Microsoft.
+Run the 1.0.1 installer over the existing installation. Configuration, logs and history
+are preserved (verified: a custom `timeout_seconds` survived the upgrade), and the
+native host is replaced in place.

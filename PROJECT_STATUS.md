@@ -1,61 +1,106 @@
 # Project status
 
-**Version:** 1.0.0
-**State:** V1.0.0 RELEASED
+**Version:** 1.0.1 (release candidate `v1.0.1-rc.1`)
 **Last updated:** 2026-12-05
+**State:** Release candidate — the core browser gate is **pending owner verification on
+a signed-in ChatGPT session**.
 
 - Repository: https://github.com/enisshkurti/chatgpt-powershell-bridge
-- Release: https://github.com/enisshkurti/chatgpt-powershell-bridge/releases/tag/v1.0.0
-- Release commit (tag `v1.0.0`): `bdca9ab`
-- CI: Python, Node, secret scan and packaging jobs green on `main`
-- Published assets (rebuilt after the installer fix):
-  - `CHATGPT-POWERSHELL-BRIDGE-v1.0.0-windows-x64.zip` — `981fd92e545bf3fce94d336428b06ca6b6d061ff2a926206ea610684b4a65a60`
-  - `CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.0.zip` — `a0b42eafe3df2b628858e57d6c6ad68ede87ff5d986a3f373b19d3a18eec3436`
-  - `CHATGPT-POWERSHELL-BRIDGE-native-host-v1.0.0.zip` — `040f894dacd55c8cfef82d8ddd971cad8c3444cd6c6820c3a66e70da33764233`
-- The `v1.0.0` tag points at the original release commit; the archive assets and `main`
-  include the later installer fix. Build from `main` for the corrected installer.
+- Previous stable release: `v1.0.0` (tag `bdca9ab`, assets rebuilt later)
+- Release candidate: `v1.0.1-rc.1`
+- Audit findings and fixes: `docs/AUDIT_1.0.1.md`
+- Browser acceptance evidence: `docs/BROWSER_ACCEPTANCE.md`, `docs/evidence/`
 
-This is the single authoritative status document. It records what is implemented, what was verified, and what remains.
+This is the single authoritative status document. It separates what was **verified by
+execution**, what is **reported by documentation**, what is **untested**, and what
+**failed**.
 
-## Implemented
+## Verified functionality
 
-| Area | State |
+Each item below was observed in a command whose output was inspected.
+
+| Area | Evidence |
 | --- | --- |
-| Native Messaging host (Python + standalone exe) | Complete |
-| Origin validation, schema validation, size limits | Complete |
-| Simulation mode and real-execution opt-in | Complete |
-| Single-use approvals bound to command, cwd and runtime | Complete |
-| PowerShell 5.1 / 7 detection and selection | Complete |
-| Execution timeout, cancel, emergency stop, child cleanup | Complete |
-| Risk classification | Complete (advisory) |
-| Working-directory validation, approved roots | Complete |
-| Secret redaction | Complete (best effort) |
-| Extension: detection, approval UI, queue, history, settings | Complete |
-| Result copy / insert / opt-in submit | Complete |
-| Installer, uninstaller, repair, diagnostics | Complete |
-| Standalone executable packaging | Complete |
-| Documentation set | Complete |
-| CI (lint, tests, packaging, secret scan) | Complete |
+| Native messaging framing, envelope validation, size limits | `tests/test_protocol.py` |
+| Origin allow-list, rejected launch exits 2 with empty stdout | `tests/test_security.py`, integration test |
+| Single-use approval bound to command + cwd + runtime | `tests/test_approvals.py`, `test_host.py` |
+| Replay protection by request id | `test_replayed_execute_runs_once` |
+| Simulation never spawns a process | `test_simulation_never_spawns_process` |
+| Real PowerShell execution, UTF-8, error exit codes, timeout, cancel | 11 integration tests |
+| Job-object containment kills grandchildren | `tests/test_jobobject.py` |
+| Emergency stop cancels a live execution | Python integration + Brave/Edge acceptance |
+| Service-worker queue, dedupe, token handling, insertion routing | 13 Node tests |
+| Browser end-to-end (Brave, Edge) incl. real execution and insertion | 18/18 checks each |
+| Extension loads and connects on the real chatgpt.com origin | 5/5 live smoke checks |
+| Installer: fresh install without Python, upgrade from 1.0.0, purge | `scripts/verify_installer.sh`, 7/7 |
+| Standalone host without Python | `--version`, framed round trip, no-Python install |
+| Version consistency across components | `scripts/build_release.py` checks |
+| Release archive contents and checksums | build output, `SHA256SUMS.txt` |
 
-## Verification summary
+## Reported functionality (not directly observed in this release)
 
-- Python unit + integration tests: 85 tests, 84 passed, 1 skipped.
-- Node extension tests: 8 passed.
-- Real PowerShell end-to-end: 11 integration tests passed (Linux CI skips them; they require Windows).
-- Installer cycle on Windows 11 26100: clean install, repair, uninstall, reinstall — diagnostics 8/8 PASS.
-- Standalone executable: framed HELLO → PREPARE → EXECUTE → `EXEC_FINISHED` with real PowerShell, without Python.
+| Item | Why |
+| --- | --- |
+| Detection of a **real** ChatGPT assistant code block | The content script mounts and runs on chatgpt.com, but selecting a live assistant message requires a signed-in session. The replica page uses the same selectors. |
+| Composer insertion in the **real** ChatGPT editor | Exercised against the replica `#prompt-textarea`; the live editor may differ. |
+| Chrome and Edge *usability* by a person | Edge was verified automatically; Chrome could not be loaded under automation. |
+| `-Purge` on a real user installation | Only disposable directories were purged. |
 
-See `docs/TEST_REPORT.md` for the evidence table and `docs/COMPATIBILITY.md` for what is NOT tested.
+## Untested functionality
 
-## Known limitations
+- Windows 10 (all testing on Windows 11 26100).
+- Google Chrome (blocked by the browser's extension loading policy under automation).
+- Signed-in ChatGPT conversation (owner acceptance step).
+- Non-English Windows locales.
+- Long-running commands beyond the configured maximum timeout.
+- Very large outputs beyond the 256 KiB default capture cap.
 
-- Chrome, Edge and Brave extension UI was not exercised end to end in an automated browser in this session; manual verification is required and documented.
-- Windows 10 not tested (Windows 11 only).
-- Static risk classification cannot prove a command is safe.
-- Redaction is pattern-based.
-- No persistent shell session.
-- ChatGPT DOM integration requires maintenance.
+## Failed / blocked functionality
 
-## Next step
+| Item | Reason | State |
+| --- | --- | --- |
+| Chrome automated acceptance | Chrome 158 disables `--load-extension`; `chrome-extension://` pages return `ERR_BLOCKED_BY_CLIENT` under automation | Blocked by the browser, documented; manual procedure provided |
 
-Manual browser acceptance on each supported browser (`docs/RELEASE_CHECKLIST.md`, section B), then address roadmap 1.1 items.
+No functional defect is known to be open. The 1.0.0 defects listed in
+`docs/AUDIT_1.0.1.md` are fixed and covered by tests.
+
+## Remaining security limitations
+
+- The risk classifier is **advisory**; approval is the control.
+- Redaction is pattern-based and cannot find every secret.
+- Approved directories constrain the starting directory, not filesystem access.
+- Job objects contain the process tree but are not a sandbox: a process created with
+  `CREATE_BREAKAWAY_FROM_JOB` can leave, and the command still runs with the user's
+  rights.
+- Binaries are unsigned; verify `SHA256SUMS.txt`.
+- Anything the approved command prints is treated as untrusted data, but it is still
+  inserted into a chat the model reads.
+
+## Owner acceptance requirements
+
+The release stays a candidate until this is done on a signed-in session in the owner's
+primary browser (Brave):
+
+1. A **Run with Bridge** button appears under a real assistant PowerShell block.
+2. The preview matches the block (command, directory, runtime, risk).
+3. Simulation reports "Simulated (not executed)".
+4. With real execution enabled, the command completes and the output is captured.
+5. The result is inserted into the same conversation, and a second conversation is not
+   affected.
+6. **Stop all** cancels a running command.
+
+The exact steps are in `docs/BROWSER_ACCEPTANCE.md` ("Remaining owner step").
+
+## Release gates
+
+| Gate | State |
+| --- | --- |
+| A. Core functionality (automated) | PASS |
+| B. Security implementation | PASS |
+| C. Installation / upgrade / purge | PASS |
+| D. Quality (lint, tests, version consistency) | PASS |
+| E. Open source (LICENSE, docs, templates) | PASS |
+| F. Publication safety (no secrets, no owner paths) | PASS |
+| G. Browser communication on a **live signed-in** session | **PENDING — owner** |
+
+Given gate G, `v1.0.1-rc.1` is published as a pre-release, not as stable.

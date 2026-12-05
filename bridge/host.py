@@ -162,7 +162,7 @@ class Host:
         self._seen[request_id] = (self._clock(), response)
 
     # ------------------------------------------------------------ dispatch
-    def handle(self, message: Any, origin_ok: bool | None = None) -> dict[str, Any]:
+    def handle(self, message: Any) -> dict[str, Any]:
         request_id = "unknown-request"
         if isinstance(message, dict) and isinstance(message.get("request_id"), str):
             request_id = message["request_id"][:64]
@@ -449,7 +449,7 @@ class Host:
                 except protocol.ProtocolError as exc:
                     self._emit(protocol.error("invalid-message", exc.code))
                     break
-                response = self.handle(message, origin_ok=True)
+                response = self.handle(message)
                 try:
                     self.send(response)
                 except (BrokenPipeError, OSError):

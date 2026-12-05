@@ -243,7 +243,10 @@
     if (message.action === "INSERT_RESULT") {
       const expected = message.conversationId;
       const current = conversationId();
-      if (expected && current && expected !== current) {
+      // Insertion is only allowed in the conversation that produced the
+      // result. An empty expected id means the command was queued from a new
+      // chat, which by the time it finishes has become this conversation.
+      if (expected && expected !== current) {
         sendResponse({ status: "CONVERSATION_MISMATCH" });
         return;
       }

@@ -14,7 +14,10 @@ const P = self.CPBProtocol;
 const STORAGE_KEY = "cpb.ui.v1";
 const PENDING_LIMIT = 20;
 const HISTORY_LIMIT = 25;
-const DEDUPE_WINDOW_MS = 30000;
+// Short guard against double clicks and duplicated page messages. A command
+// that is still queued is rejected separately, so re-running the same block
+// after it finished stays possible.
+const DEDUPE_WINDOW_MS = 1500;
 const HEARTBEAT_MS = 20000;
 
 let port = null;
@@ -61,8 +64,16 @@ function persist() {
   if (persistTimer) return;
   persistTimer = setTimeout(async () => {
     persistTimer = null;
+    // Approval tokens are single-use and must never be written to disk. A
+    // restored item is re-prepared (and re-previewed) before it can run.
+    const pending = state.pending.map((item) => {
+      const copy = Object.assign({}, item);
+      delete copy.prepared;
+      delete copy.edited;
+      return copy;
+    });
     const payload = {
-      pending: state.pending,
+      pending: pending,
       history: state.history.slice(0, HISTORY_LIMIT),
       recent: Array.from(recentCandidates.entries()).slice(-100),
       lastResult: state.lastResult
@@ -243,8 +254,9 @@ async function ensureConnection() {
 async function prepareItem(item, command, cwd) {
   const hello = await ensureConnection();
   if (!hello) throw new Error("NOT_CONNECTED");
+  const text = typeof command === "string" ? command : item.command;
   const payload = await request("PREPARE", {
-    command: command,
+    command: text,
     cwd: cwd || item.cwd || undefined,
     runtime: item.runtime || "auto"
   });
@@ -348,6 +360,10 @@ function describeError(error) {
   const code = error.code || error.message;
   const map = {
     NO_RUNTIME_AVAILABLE: "No PowerShell runtime was found on this computer.",
+    RESULT_NOT_FOUND: "That result is no longer available. Run the command again.",
+    NO_CHATGPT_TAB: "Open the ChatGPT conversation that produced this result.",
+    CONVERSATION_MISMATCH: "This tab now shows a different conversation.",
+    COMPOSER_NOT_FOUND: "The ChatGPT message box could not be found.",
     DIRECTORY_NOT_FOUND: "The working directory does not exist.",
     DIRECTORY_NOT_APPROVED: "That directory is outside your approved directories.",
     APPROVAL_NOT_FOUND: "This approval expired. Review the command again.",
@@ -373,14 +389,25 @@ async function approve(id, changes) {
     if (next !== item.command) {
       item.command = next;
       item.prepared = null;
+      item.edited = true;
     }
   }
   if (changes && typeof changes.cwd === "string" && changes.cwd.trim() !== item.cwd) {
     item.cwd = changes.cwd.trim();
     item.prepared = null;
+    item.edited = true;
   }
 
-  if (!item.prepared) await prepareItem(item);
+  if (!item.prepared) {
+    await prepareItem(item);
+    notify();
+    // An edited command must be re-previewed: the user has not yet seen the
+    // risk assessment and directory for the text they typed.
+    if (item.edited) {
+      item.edited = false;
+      return { status: "PREVIEW_UPDATED", item: publicItem(item), state: publicState() };
+    }
+  }
 
   const prepared = item.prepared;
   const execute = () =>
@@ -436,7 +463,6 @@ function finishExecution(execution, origin) {
   state.history.unshift(entry);
   state.history = state.history.slice(0, HISTORY_LIMIT);
   state.lastResult = entry;
-  recentCandidates.set(entry.command ? "exec:" + P.commandFingerprint(entry.command) : entry.execution_id, Date.now());
 
   const config = (state.hello && state.hello.config) || {};
   const sensitive = Boolean(entry.sensitive || (entry.redaction && entry.redaction.sensitive));
@@ -447,9 +473,11 @@ function finishExecution(execution, origin) {
 }
 
 async function findTabForConversation(conversationId) {
+  // Only an exact conversation match is acceptable: falling back to "any
+  // ChatGPT tab" would paste a result into an unrelated conversation.
+  if (!conversationId) return null;
   try {
     const tabs = await chrome.tabs.query({ url: "https://chatgpt.com/*" });
-    if (!conversationId) return tabs.length ? tabs[0].id : null;
     const match = tabs.find((tab) => (tab.url || "").includes("/c/" + conversationId));
     return match ? match.id : null;
   } catch (error) {
@@ -458,8 +486,7 @@ async function findTabForConversation(conversationId) {
 }
 
 async function insertResult(executionId, submit) {
-  const entry =
-    state.history.find((item) => item.execution_id === executionId) || state.lastResult;
+  const entry = state.history.find((item) => item.execution_id === executionId);
   if (!entry) throw new Error("RESULT_NOT_FOUND");
   if (entry.sensitive || (entry.redaction && entry.redaction.sensitive)) {
     if (submit) throw new Error("SENSITIVE_OUTPUT_HELD");
@@ -471,6 +498,7 @@ async function insertResult(executionId, submit) {
     tabId = await findTabForConversation(entry._conversationId);
   }
   if (!Number.isInteger(tabId)) throw new Error("NO_CHATGPT_TAB");
+  if (!entry._conversationId && !Number.isInteger(entry._tabId)) throw new Error("NO_CHATGPT_TAB");
 
   const response = await chrome.tabs.sendMessage(tabId, {
     source: "cpb-bg",
@@ -505,8 +533,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== "object") return false;
   if (sender.id !== chrome.runtime.id) return false;
 
-  const isPopup =
-    !sender.tab && sender.url === chrome.runtime.getURL("ui/popup.html");
+  // The approval UI is trusted by URL: only an extension page can present it.
+  // It may run as the toolbar popup (no tab) or in a tab when the user opens
+  // the popup page directly.
+  const isPopup = sender.url === chrome.runtime.getURL("ui/popup.html");
   const isContent =
     Boolean(sender.tab) &&
     sender.frameId === 0 &&
@@ -579,7 +609,13 @@ async function handlePopup(message) {
       command: message.command,
       cwd: message.cwd
     });
-    return { status: "OK", result: result, state: publicState() };
+    return {
+      // An edited command is re-previewed instead of executed, so the user can
+      // see the new command, directory and risk before approving it.
+      status: result.status === "PREVIEW_UPDATED" ? "PREVIEW_UPDATED" : "OK",
+      executionId: result.executionId || null,
+      state: publicState()
+    };
   }
 
   if (action === "PREPARE_PENDING") {
@@ -652,7 +688,8 @@ async function handlePopup(message) {
   }
 
   if (action === "INSERT_RESULT") {
-    return Object.assign({ status: "OK" }, await insertResult(message.executionId, message.submit === true));
+    const insertion = await insertResult(message.executionId, message.submit === true);
+    return { status: "OK", insertion: insertion.status };
   }
 
   return { status: "UNKNOWN_ACTION" };

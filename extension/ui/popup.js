@@ -232,8 +232,8 @@ async function act(message, successText) {
     state = response.state;
     render();
   }
-  if (response && response.status === "OK") {
-    if (successText) toast(successText);
+  if (response && (response.status === "OK" || response.status === "PREVIEW_UPDATED")) {
+    if (successText && response.status === "OK") toast(successText);
     return response;
   }
   toast((response && (response.detail || response.status)) || "Action failed");
@@ -254,16 +254,21 @@ $("approve").addEventListener("click", async () => {
   const approval = currentApproval();
   if (!approval) return;
   const editing = !$("edit-panel").hidden;
-  const response = await act(
-    {
-      action: "APPROVE",
-      id: approval.id,
-      command: editing ? $("edit-command").value : approval.command,
-      cwd: editing ? $("edit-cwd").value : approval.cwd
-    },
-    "Command approved"
-  );
-  if (response) $("edit-panel").hidden = true;
+  const response = await act({
+    action: "APPROVE",
+    id: approval.id,
+    command: editing ? $("edit-command").value : approval.command,
+    cwd: editing ? $("edit-cwd").value : approval.cwd
+  });
+  if (!response) return;
+  if (response.status === "PREVIEW_UPDATED") {
+    $("edit-panel").hidden = true;
+    render();
+    toast("Preview updated for the edited command — review it, then press Run again");
+    return;
+  }
+  $("edit-panel").hidden = true;
+  toast("Command approved");
 });
 
 $("edit").addEventListener("click", () => {
@@ -275,18 +280,19 @@ $("edit").addEventListener("click", () => {
 $("update-preview").addEventListener("click", async () => {
   const approval = currentApproval();
   if (!approval) return;
-  const response = await act(
-    {
-      action: "PREPARE_PENDING",
-      id: approval.id,
-      command: $("edit-command").value,
-      cwd: $("edit-cwd").value
-    },
-    "Preview updated"
-  );
+  const response = await act({
+    action: "PREPARE_PENDING",
+    id: approval.id,
+    command: $("edit-command").value,
+    cwd: $("edit-cwd").value
+  });
   if (response) {
-    $("edit-command").value = approval.command;
-    $("edit-cwd").value = approval.cwd || "";
+    const fresh = currentApproval();
+    if (fresh) {
+      $("edit-command").value = fresh.command;
+      $("edit-cwd").value = fresh.cwd || "";
+    }
+    toast("Preview updated");
   }
 });
 

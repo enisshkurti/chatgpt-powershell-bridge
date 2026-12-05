@@ -1,0 +1,19 @@
+# gitleaks configuration.
+#
+# The only intentional match in this repository is the Chrome extension "key"
+# in extension/manifest.json. That value is the Base64 DER *public* key used to
+# derive the extension id; the private key was discarded and is not needed to
+# load an unpacked extension. Publishing it is required so every installer has
+# the same origin for Native Messaging. It is not a credential.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[rules.allowlist]
+description = "Chrome extension public key (not a secret)"
+paths = ['''extension[\\/]manifest\.json''']
+regexTarget = "line"
+regexes = ['''"key"\s*:\s*"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A''']

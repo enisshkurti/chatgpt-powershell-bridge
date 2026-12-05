@@ -115,6 +115,36 @@ def collect(paths: list[Path], base: Path) -> list[tuple[Path, str]]:
     return entries
 
 
+TEXT_SUFFIXES = {
+    ".py",
+    ".js",
+    ".cjs",
+    ".mjs",
+    ".css",
+    ".html",
+    ".md",
+    ".json",
+    ".ps1",
+    ".sh",
+    ".toml",
+    ".txt",
+    ".yml",
+    ".yaml",
+    ".svg",
+    ".gitignore",
+    ".gitattributes",
+}
+
+
+def normalize(data: bytes, suffix: str) -> bytes:
+    """Store text with LF endings so the archive does not depend on the
+    checkout's line-ending settings (a Windows clone with autocrlf would
+    otherwise produce a different zip for the same commit)."""
+    if suffix in TEXT_SUFFIXES or suffix == "":
+        return data.replace(b"\r\n", b"\n")
+    return data
+
+
 def write_zip(target: Path, entries: list[tuple[Path, str]], prefix: str = "") -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
@@ -122,7 +152,7 @@ def write_zip(target: Path, entries: list[tuple[Path, str]], prefix: str = "") -
             info = zipfile.ZipInfo(prefix + relative, date_time=FIXED_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, source.read_bytes())
+            archive.writestr(info, normalize(source.read_bytes(), source.suffix.lower()))
     print(f"  {target.relative_to(ROOT)} ({target.stat().st_size:,} bytes)")
 
 

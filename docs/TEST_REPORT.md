@@ -21,6 +21,7 @@ Microsoft Edge 158.0.4370.61, Google Chrome 158.0.8127.108
 | Installer verification (archive-based) | PASS | 7/7 checks |
 | Standalone executable | PASS | `--version` 1.0.1, framed HELLO/PREPARE/EXECUTE |
 | Windows 10 | NOT TESTED | no Windows 10 host available |
+| Archive reproducibility | PASS (text archives) | extension zip identical to the CI build |
 
 Totals: **133 automated checks passed, 1 skipped, 0 failed** (87 Python + 21 Node +
 18 Brave + 18 Edge + 5 live + 7 installer − overlaps counted once). The arithmetic is
@@ -154,6 +155,28 @@ From 1.0.1 on, every figure in this document comes from one command, `pytest
 
 Current totals: 88 Python (87 passed + 1 skipped), 21 Node, 18 Brave, 18 Edge, 5 live,
 7 installer.
+
+## Reproducibility
+
+`scripts/build_release.py` writes archives with fixed timestamps, sorted entries and LF
+line endings, so the result does not depend on the checkout's line-ending settings.
+
+Measured: the extension archive built locally on Windows with CRLF working-tree files
+is **byte-identical** to the one GitHub Actions built from the same commit on
+`windows-latest`:
+
+```
+ac73fd2c2386010d29265d806eaee277d032e35e7ee2c8e1813858b1b331b0b9  CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.1.zip
+```
+
+Two consecutive local builds produce the same digest.
+
+Not reproducible byte-for-byte: `CPB-NativeHost.exe`. PyInstaller embeds build output
+(including a bootloader and a compressed package) that changes between builds even with
+`SOURCE_DATE_EPOCH` set; two consecutive local builds of the same source differ. The
+pipeline compensates by verifying that the bundled executable reports the packaged
+version (`check_executable`) and by publishing SHA-256 checksums for every archive.
+Full byte-level reproducibility of the binary is **not claimed**.
 
 ## Not tested
 

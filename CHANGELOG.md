@@ -47,6 +47,9 @@ several isolation and replay details are fixed as well. No feature scope was add
 - Release archives include the documentation set (`docs/`, policy and status files).
 - `scripts/build_release.py` refuses a tag/version mismatch and verifies the bundled
   executable's reported version before packaging.
+- Archive text is stored with LF endings, so the extension archive is byte-identical
+  regardless of the checkout's line-ending settings. The PyInstaller executable embeds
+  build output and is therefore not bit-reproducible; its version is verified instead.
 
 ### Documentation
 

@@ -50,6 +50,21 @@ Semantic versioning. One version lives in four places and must match:
 
 10. **Verify** the release page: assets downloadable, checksums match, README renders, version metadata correct.
 
+## Version and tag consistency
+
+The tag must describe the packaged version. `scripts/build_release.py --expect-tag <tag>`
+fails when they disagree (pre-release suffixes such as `-rc.1` are accepted for the same
+base version), and `check_executable()` fails when the bundled host reports a different
+version. The release workflow runs both before it uploads anything.
+
+## Reproducibility
+
+Archives use fixed zip timestamps, sorted entries and LF line endings, so a local build
+matches the CI build for everything that is plain text — the extension archive was
+verified byte-identical. The PyInstaller executable is **not** bit-reproducible between
+builds; the pipeline verifies its reported version and publishes SHA-256 checksums
+instead of claiming binary reproducibility.
+
 ## Authorization
 
 Publishing a release, changing repository visibility and pushing tags require the owner's explicit approval. Do not publish a stable release while any gate in `docs/RELEASE_CHECKLIST.md` is blocked.

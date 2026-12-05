@@ -52,6 +52,24 @@ def test_roundtrip_and_unknown_setting():
         config_module.update_config(cfg, {"arbitrary": 1})
 
 
+def test_install_marker_sets_data_dir(tmp_path, monkeypatch):
+    monkeypatch.delenv("CPB_DATA_DIR", raising=False)
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "cpb-data-dir.txt").write_text(str(tmp_path / "custom"), encoding="utf-8")
+    monkeypatch.setattr(config_module, "_package_root", lambda: app)
+    assert config_module.data_dir() == tmp_path / "custom"
+
+
+def test_environment_overrides_marker(tmp_path, monkeypatch):
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "cpb-data-dir.txt").write_text(str(tmp_path / "ignored"), encoding="utf-8")
+    monkeypatch.setattr(config_module, "_package_root", lambda: app)
+    monkeypatch.setenv("CPB_DATA_DIR", str(tmp_path / "env"))
+    assert config_module.data_dir() == tmp_path / "env"
+
+
 def test_public_config_exposes_only_extension_fields():
     cfg = config_module.load_config()
     cfg["user_approved_directories"] = [r"C:\work\project"]

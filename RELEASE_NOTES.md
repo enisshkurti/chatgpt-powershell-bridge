@@ -29,7 +29,7 @@ Verify the download against `SHA256SUMS.txt`.
 
 ## Verified
 
-- 91 automated tests pass (83 Python, 8 Node), 1 skipped for environment reasons.
+- 92 automated tests pass (84 Python, 8 Node), 1 skipped for environment reasons.
 - 11 end-to-end tests execute real PowerShell through the full approval handshake.
 - Installer cycle on Windows 11 26100: install, diagnostics 8/8, repair, uninstall, reinstall.
 - Standalone executable executes commands with no Python installed.

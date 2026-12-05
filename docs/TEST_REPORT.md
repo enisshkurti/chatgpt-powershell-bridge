@@ -8,7 +8,7 @@
 
 | Suite | Result | Count |
 | --- | --- | --- |
-| Python unit tests | PASS | 72 passed, 1 skipped |
+| Python unit tests | PASS | 73 passed, 1 skipped |
 | Python integration tests (real host + PowerShell) | PASS | 11 passed |
 | Node extension tests | PASS | 8 passed |
 | Ruff static analysis | PASS | 0 findings |
@@ -17,17 +17,15 @@
 | Installer cycle | PASS | install, diagnose, repair, uninstall, reinstall |
 | Browser extension end-to-end | NOT TESTED | requires manual run in each browser |
 
-Totals: **91 automated tests passed, 1 skipped, 0 failed.**
+Totals: **92 automated tests passed, 1 skipped, 0 failed** (85 Python, 8 Node).
 
 The skipped test is the symlink-escape case, skipped only when the machine cannot create symlinks without elevation.
 
 ## Commands and observed output
 
 ```
-$ python -m pytest -q
-........................................................................ [ 86%]
-.s.........
-83 passed, 1 skipped
+$ python -m pytest --junitxml=results.xml -q
+85 tests: 84 passed, 1 skipped, 0 failed
 
 $ python -m pytest tests/test_integration.py -q
 ...........  (11 passed)

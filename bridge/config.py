@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -55,10 +56,29 @@ _BOOL_FIELDS = (
 )
 
 
+def _package_root() -> Path:
+    """Directory that holds the bridge package (or the frozen executable)."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
 def data_dir() -> Path:
     override = os.environ.get("CPB_DATA_DIR")
     if override:
         return Path(override).expanduser()
+
+    # The installer records the chosen root so a custom -InstallDir keeps its
+    # configuration, logs and history next to the program.
+    try:
+        marker = _package_root() / "cpb-data-dir.txt"
+        if marker.is_file():
+            recorded = marker.read_text(encoding="utf-8").strip()
+            if recorded:
+                return Path(recorded)
+    except OSError:
+        pass
+
     base = os.environ.get("LOCALAPPDATA")
     if base:
         return Path(base) / APP_NAME

@@ -33,7 +33,7 @@ This is the single authoritative status document. It records what is implemented
 
 ## Verification summary
 
-- Python unit + integration tests: 83 passed, 1 skipped.
+- Python unit + integration tests: 85 tests, 84 passed, 1 skipped.
 - Node extension tests: 8 passed.
 - Real PowerShell end-to-end: 11 integration tests passed (Linux CI skips them; they require Windows).
 - Installer cycle on Windows 11 26100: clean install, repair, uninstall, reinstall — diagnostics 8/8 PASS.

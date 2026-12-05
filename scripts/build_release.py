@@ -133,13 +133,13 @@ def build(skip_checks: bool = False) -> None:
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
 
-    native_entries: list[tuple[Path, str]] = []
+    standalone: list[tuple[Path, str]] = []
     if exe.exists():
         print("  including standalone host executable")
-        native_entries.append((exe, "CPB-NativeHost.exe"))
+        standalone = [(exe, "native-host/CPB-NativeHost.exe")]
 
     main_zip = DIST / f"CHATGPT-POWERSHELL-BRIDGE-v{current}-windows-x64.zip"
-    write_zip(main_zip, entries + native_entries, prefix="CHATGPT-POWERSHELL-BRIDGE/")
+    write_zip(main_zip, entries + standalone, prefix="CHATGPT-POWERSHELL-BRIDGE/")
 
     extension_entries = collect([ROOT / "extension"], ROOT / "extension")
     extension_zip = DIST / f"CHATGPT-POWERSHELL-BRIDGE-extension-v{current}.zip"
@@ -147,7 +147,10 @@ def build(skip_checks: bool = False) -> None:
 
     host_entries = collect([ROOT / "bridge", ROOT / "security"], ROOT)
     host_zip = DIST / f"CHATGPT-POWERSHELL-BRIDGE-native-host-v{current}.zip"
-    write_zip(host_zip, host_entries + native_entries)
+    write_zip(
+        host_zip,
+        host_entries + [(exe, "CPB-NativeHost.exe")] if exe.exists() else host_entries,
+    )
 
     artifacts = [main_zip, extension_zip, host_zip]
     lines = [f"{sha256(path)}  {path.name}" for path in artifacts]

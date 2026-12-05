@@ -41,9 +41,13 @@ if (-not (Test-Path (Join-Path $RepoRoot "extension\manifest.json"))) {
 }
 
 $StandaloneExe = Join-Path $RepoRoot "native-host\CPB-NativeHost.exe"
-if (-not (Test-Path $StandaloneExe)) {
-    $builtExe = Join-Path $RepoRoot "dist\CPB-NativeHost.exe"
-    if (Test-Path $builtExe) { $StandaloneExe = $builtExe }
+foreach ($candidate in @(
+    (Join-Path $RepoRoot "CPB-NativeHost.exe"),
+    (Join-Path $RepoRoot "dist\CPB-NativeHost.exe")
+)) {
+    if (-not (Test-Path $StandaloneExe) -and (Test-Path $candidate)) {
+        $StandaloneExe = $candidate
+    }
 }
 $PythonPath = $null
 $UsePyLauncher = $false
@@ -94,6 +98,14 @@ if (-not $SkipExtensionCopy) {
 
 New-Item -ItemType Directory -Path $NativeDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $InstallDir "logs") -Force | Out-Null
+
+# Tell the host where its configuration and history live. This keeps custom
+# install locations self-contained instead of falling back to %LOCALAPPDATA%.
+[IO.File]::WriteAllText(
+    (Join-Path $AppDir "cpb-data-dir.txt"),
+    $InstallDir,
+    (New-Object Text.UTF8Encoding($false))
+)
 
 # ------------------------------------------------------------------- launcher
 if (Test-Path $StandaloneExe) {

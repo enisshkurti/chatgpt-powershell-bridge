@@ -30,6 +30,7 @@
    - installs the extension next to it,
    - writes the native messaging manifest,
    - registers it for Chrome, Edge and Brave under `HKEY_CURRENT_USER`,
+   - writes `Brave with Bridge.cmd`, a launcher that starts Brave with the extension,
    - creates a default configuration (simulation mode on),
    - runs diagnostics.
 
@@ -40,7 +41,17 @@
    - enable **Developer mode**
    - **Load unpacked** → `%LOCALAPPDATA%\ChatGptPowerShellBridge\app\extension`
 
+   **Brave shortcut.** The installer also writes
+   `%LOCALAPPDATA%\ChatGptPowerShellBridge\Brave with Bridge.cmd` when Brave is present.
+   Close Brave completely (the flag is ignored by a running instance) and run it: Brave
+   starts with the extension loaded, alongside your other extensions. This avoids the
+   manual *Load unpacked* step every time. It does not modify your Brave profile or your
+   normal shortcuts.
+
 6. Open the extension popup. The status bar should show **Bridge: Connected** and a PowerShell version.
+
+   If it shows *Offline*, the native host is not registered for that browser build. Run
+   `install\diagnose.ps1` and check the `native-messaging` line.
 
 ## Install from source
 

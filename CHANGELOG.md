@@ -41,6 +41,11 @@ several isolation and replay details are fixed as well. No feature scope was add
 - Service-worker regression suite (`tests/background.test.js`, 13 tests) with a Chrome
   and Native Messaging stub.
 - `tests/test_jobobject.py` (3 containment tests).
+- `Brave with Bridge.cmd`: the installer writes a launcher that starts Brave with the
+  extension loaded, so no manual *Load unpacked* step is needed each time.
+- `tests/browser/live-e2e.cjs`: a live validation harness that opens a new ChatGPT chat,
+  queues the assistant's PowerShell block, approves it and checks the real output — it
+  reports PENDING instead of guessing when the profile is signed out.
 
 ### Changed
 

@@ -1,4 +1,4 @@
-# CHATGPT-POWERSHELL-BRIDGE v1.0.1-rc.2 — Audit and browser-verification release candidate
+# CHATGPT-POWERSHELL-BRIDGE v1.0.1-rc.3 — Audit and browser-verification release candidate
 
 This is a **release candidate**, not a stable release. It fixes defects found in an
 independent audit of 1.0.0, adds the missing browser verification harness, and hardens

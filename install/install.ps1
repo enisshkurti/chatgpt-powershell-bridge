@@ -121,6 +121,30 @@ if (Test-Path $StandaloneExe) {
     Step "Launcher: $LauncherPath"
 }
 
+# ------------------------------------------- Brave launcher (convenience)
+# Brave ignores --load-extension when an instance is already running, so this
+# launcher gives the owner a supported, repeatable way to start Brave with the
+# bridge enabled without touching their normal shortcuts.
+$BraveExe = $null
+foreach ($candidate in @(
+    (Join-Path $env:ProgramFiles "BraveSoftware\Brave-Browser\Application\brave.exe"),
+    (Join-Path ${env:ProgramFiles(x86)} "BraveSoftware\Brave-Browser\Application\brave.exe"),
+    (Join-Path $env:LOCALAPPDATA "BraveSoftware\Brave-Browser\Application\brave.exe")
+)) {
+    if ($candidate -and (Test-Path $candidate)) { $BraveExe = $candidate; break }
+}
+if ($BraveExe -and -not $SkipExtensionCopy) {
+    $template = Join-Path $PSScriptRoot "brave-with-bridge.cmd.template"
+    if (Test-Path $template) {
+        $content = (Get-Content -Raw -LiteralPath $template)
+        $content = $content.Replace("__EXTENSION_DIR__", (Join-Path $AppDir "extension")).Replace("__BRAVE_EXE__", $BraveExe)
+        $content = $content -replace "(?<!`r)`n", "`r`n"
+        $braveLauncher = Join-Path $InstallDir "Brave with Bridge.cmd"
+        [IO.File]::WriteAllText($braveLauncher, $content, (New-Object Text.UTF8Encoding($false)))
+        Step "Brave launcher: $braveLauncher"
+    }
+}
+
 # ------------------------------------------------------ native host manifest
 $manifest = [ordered]@{
     name            = $HostName
@@ -194,6 +218,12 @@ Write-Host "  2. Enable Developer mode."
 Write-Host "  3. Choose 'Load unpacked' and select:"
 Write-Host "     $(Join-Path $AppDir 'extension')"
 Write-Host "  4. Open ChatGPT, ask for a PowerShell command, and use 'Run with Bridge'."
+if ($BraveExe -and -not $SkipExtensionCopy) {
+    Write-Host ""
+    Write-Host "  Brave users can also start the browser with the bridge preloaded:"
+    Write-Host "     $(Join-Path $InstallDir 'Brave with Bridge.cmd')"
+    Write-Host "  (close Brave completely first; Brave ignores the flag otherwise)"
+}
 Write-Host ""
 Write-Host "Real execution is disabled by default. Enable it in the extension settings."
 Write-Host "Uninstall with: powershell -NoProfile -ExecutionPolicy Bypass -File install\uninstall.ps1"

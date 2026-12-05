@@ -80,6 +80,27 @@ This proves installation, injection and the native connection on the real origin
 does **not** prove detection of a real assistant message, because that needs a signed-in
 conversation.
 
+## Automated live harness
+
+`tests/browser/live-e2e.cjs` runs the same code path against the real site:
+
+```bash
+node tests/browser/live-e2e.cjs                 # reports PENDING when signed out
+node tests/browser/live-e2e.cjs --signed-in     # sends exactly one prompt in a NEW chat
+```
+
+It opens a fresh chat, asks for one PowerShell line, waits for the assistant block,
+clicks *Run with Bridge*, approves in the popup, checks the captured output and inserts
+it. It never opens an existing conversation and never reads cookies or storage. When the
+profile is signed out it records PENDING rather than a pass.
+
+## Starting Brave with the bridge
+
+`--load-extension` is ignored by an already-running Brave, so the installer writes
+`%LOCALAPPDATA%\ChatGptPowerShellBridge\Brave with Bridge.cmd`. Close Brave completely
+and run it; Brave starts with the extension loaded alongside the owner's other
+extensions, without any change to the profile or shortcuts.
+
 ## Remaining owner step (required for the browser gate)
 
 1. Open Brave with the extension loaded (`brave://extensions` → Developer mode →

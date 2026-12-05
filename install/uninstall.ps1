@@ -51,6 +51,12 @@ if (Test-Path $launcher) {
     Write-Host "  Removed $launcher"
 }
 
+$braveLauncher = Join-Path $InstallDir "Brave with Bridge.cmd"
+if (Test-Path $braveLauncher) {
+    Remove-Item -Path $braveLauncher -Force
+    Write-Host "  Removed $braveLauncher"
+}
+
 if ($Purge) {
     if (Test-Path $InstallDir) {
         Remove-Item -Path $InstallDir -Recurse -Force

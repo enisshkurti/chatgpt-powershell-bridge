@@ -79,5 +79,5 @@ Automated coverage, evidence and manual steps: `docs/BROWSER_ACCEPTANCE.md`.
 | A–E | PASS |
 | G. Live signed-in browser verification | PENDING (owner) |
 
-Because gate G is pending, `v1.0.1-rc.2` is published as a **pre-release**. Promote to
+Because gate G is pending, `v1.0.1-rc.3` is published as a **pre-release**. Promote to
 stable once section B's last line passes.

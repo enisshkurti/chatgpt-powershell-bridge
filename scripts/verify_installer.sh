@@ -36,6 +36,11 @@ PATH="/c/Windows/System32/WindowsPowerShell/v1.0:/c/Windows/System32:/c/Windows"
 VERSION="$("$WT/install1/app/CPB-NativeHost.exe" --version)"
 check "installed host version" "$VERSION" "1.0.1"
 if [ -f "$WT/install1/config.json" ]; then echo "PASS  configuration created"; else echo "NOTE  configuration created on first settings change only"; fi
+if [ -f "$WT/install1/Brave with Bridge.cmd" ]; then
+    grep -q 'BRIDGE_EXT=' "$WT/install1/Brave with Bridge.cmd" && echo "PASS  Brave launcher written with absolute paths" || { echo "FAIL  Brave launcher has no extension path"; FAILED=$((FAILED+1)); }
+else
+    echo "FAIL  Brave launcher missing"; FAILED=$((FAILED+1))
+fi
 REG="$(reg query 'HKCU\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\com.chatgpt.powershell_bridge' 2>/dev/null | grep -c 'cpb-verify.install1')"
 check "registry points at the test installation" "$REG" "1"
 

@@ -1,6 +1,6 @@
 # Test report
 
-**Version:** 1.0.1 (release candidate `v1.0.1-rc.2`)
+**Version:** 1.0.1 (release candidate `v1.0.1-rc.3`)
 **Date:** 2026-12-05
 **Environment:** Windows 11 build 26100, Python 3.13.17, Node 24.22.2,
 Windows PowerShell 5.1.26100.9818, PowerShell 7.7.0, Brave 158.1.100.62,

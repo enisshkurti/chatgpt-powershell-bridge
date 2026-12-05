@@ -62,7 +62,7 @@ No server, no account, no cloud service, no telemetry. The bridge runs entirely 
 
 Prerequisites: Windows 10/11, a Chromium browser, and either the standalone release or Python 3.9+.
 
-1. Download `CHATGPT-POWERSHELL-BRIDGE-v1.0.0-windows-x64.zip` from the [Releases](../../releases) page and verify it against `SHA256SUMS.txt`.
+1. Download `CHATGPT-POWERSHELL-BRIDGE-v1.0.1-windows-x64.zip` from the [Releases](../../releases) page and verify it against `SHA256SUMS.txt`.
 2. Extract it, then run:
 
    ```powershell
@@ -76,6 +76,8 @@ Prerequisites: Windows 10/11, a Chromium browser, and either the standalone rele
    %LOCALAPPDATA%\ChatGptPowerShellBridge\app\extension
    ```
 4. If the extension shows *Offline*, press the refresh button once.
+
+**Brave users** can skip the manual load: the installer writes `Brave with Bridge.cmd` next to the installation. Close Brave completely and run that file — it starts Brave with the bridge already loaded, next to your other extensions, without touching your profile.
 
 Full instructions, including upgrades and removal: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 

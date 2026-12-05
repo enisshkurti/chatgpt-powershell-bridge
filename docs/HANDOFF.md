@@ -1,8 +1,11 @@
 # Handoff — continuing this project
 
 **Version:** 1.0.1 (stable, released as `v1.0.1`)
-**State:** audit fixes complete, browser acceptance automated for Brave and Edge, and the
-live signed-in verification passed against the real `chatgpt.com` (13/13 checks).
+**State:** DEVELOPMENT COMPLETED — MAINTENANCE MODE. Audit fixes complete, browser
+acceptance automated for Brave and Edge, and the live signed-in verification passed
+against the real `chatgpt.com` (13/13 checks). The owner accepted `v1.0.1`; the dedicated
+validation browser profile was deleted afterwards, and only defect, security and
+ChatGPT-markup fixes are in scope. See `PROJECT_STATUS.md`.
 
 ## What exists
 
@@ -33,9 +36,11 @@ live signed-in verification passed against the real `chatgpt.com` (13/13 checks)
   with settings preserved, `-Purge` — 7/7 (`scripts/verify_installer.sh`).
 - Job object containment: grandchild process dies on cancellation.
 
-## Deliberately unfinished
+## Deliberately unfinished / ongoing upkeep
 
-1. **Re-running the live check after a ChatGPT UI change.** The run is automated:
+1. **Re-running the live check after a ChatGPT UI change.** This is the one maintenance
+task that will come up. Sign in to a **dedicated** browser profile (never the Default
+one) and run the automated harness:
    `node tests/browser/live-e2e.cjs --attach --signed-in --port <port>` against a signed-in
    profile. It is worth re-running whenever ChatGPT changes its message or composer
    markup, which is exactly what happened in this release.

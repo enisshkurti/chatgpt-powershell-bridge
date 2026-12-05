@@ -1,7 +1,8 @@
 # Browser acceptance
 
 This document records how the extension is verified in a real browser, what that
-proof covers, and the one step that still needs the owner.
+proof covers. The live signed-in step was completed for `v1.0.1`; the project is now in
+maintenance mode, so this document is the procedure to reuse if ChatGPT changes its UI.
 
 ## How the automated run works
 

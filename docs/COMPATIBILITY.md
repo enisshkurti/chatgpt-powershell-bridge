@@ -33,8 +33,11 @@ The extension requires Manifest V3 and Chrome 114+ (the manifest declares
 `minimum_chrome_version`). The automated runs load the unmodified extension into a real
 browser, serve a replica of the ChatGPT markup on the real origin, and drive the queue,
 approval, real execution and insertion through the actual UI
-(`tests/browser/e2e.cjs`). What remains is a signed-in ChatGPT session, which needs the
-owner; see `docs/BROWSER_ACCEPTANCE.md`.
+(`tests/browser/e2e.cjs`). A signed-in ChatGPT session was also covered by the automated
+live run (13/13) described in `docs/BROWSER_ACCEPTANCE.md`.
+
+The project is in maintenance mode: this scope is final for the 1.0.x line, and Chrome,
+Windows 10 and non-English locales remain untested rather than supported claims.
 
 ## Python (source installation)
 

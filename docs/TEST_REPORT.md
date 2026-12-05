@@ -188,6 +188,7 @@ Full byte-level reproducibility of the binary is **not claimed**.
 
 - Windows 10 (no host available).
 - Chrome automation (blocked by the browser, see above).
-- A signed-in ChatGPT conversation, which is the remaining owner acceptance step.
+- A signed-in ChatGPT conversation: covered afterwards by the automated live run
+  (13/13), see `docs/BROWSER_ACCEPTANCE.md`.
 - `-Purge` on a production installation (only exercised on disposable directories).
 - Non-English Windows installations.

@@ -7,7 +7,13 @@ a signed-in ChatGPT session**.
 
 - Repository: https://github.com/enisshkurti/chatgpt-powershell-bridge
 - Previous stable release: `v1.0.0` (tag `bdca9ab`, assets rebuilt later)
-- Release candidate: `v1.0.1-rc.2`
+- Release candidate: `v1.0.1-rc.2` (tag `26dd533`, published as a pre-release)
+- Published checksums (`SHA256SUMS.txt`, verified after download):
+  - `CHATGPT-POWERSHELL-BRIDGE-v1.0.1-windows-x64.zip` — `fd4347e0028b79230118af68399e938b18ad1ce2777c2f490169cc47da371f19`
+  - `CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.1.zip` — `ac73fd2c2386010d29265d806eaee277d032e35e7ee2c8e1813858b1b331b0b9`
+  - `CHATGPT-POWERSHELL-BRIDGE-native-host-v1.0.1.zip` — `a4bfee20a0ae4d56244c24f57d2fc9e2e07a3ef168e97617cd222a5e783a843e`
+- The published archive was downloaded, checksum-verified, installed into a disposable
+  directory and diagnosed 8/8 (`host 1.0.1`) before the default installation was restored.
 - Audit findings and fixes: `docs/AUDIT_1.0.1.md`
 - Browser acceptance evidence: `docs/BROWSER_ACCEPTANCE.md`, `docs/evidence/`
 

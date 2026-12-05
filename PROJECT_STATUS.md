@@ -1,13 +1,13 @@
 # Project status
 
-**Version:** 1.0.1 (release candidate `v1.0.1-rc.1`)
+**Version:** 1.0.1 (release candidate `v1.0.1-rc.2`)
 **Last updated:** 2026-12-05
 **State:** Release candidate — the core browser gate is **pending owner verification on
 a signed-in ChatGPT session**.
 
 - Repository: https://github.com/enisshkurti/chatgpt-powershell-bridge
 - Previous stable release: `v1.0.0` (tag `bdca9ab`, assets rebuilt later)
-- Release candidate: `v1.0.1-rc.1`
+- Release candidate: `v1.0.1-rc.2`
 - Audit findings and fixes: `docs/AUDIT_1.0.1.md`
 - Browser acceptance evidence: `docs/BROWSER_ACCEPTANCE.md`, `docs/evidence/`
 
@@ -103,4 +103,4 @@ The exact steps are in `docs/BROWSER_ACCEPTANCE.md` ("Remaining owner step").
 | F. Publication safety (no secrets, no owner paths) | PASS |
 | G. Browser communication on a **live signed-in** session | **PENDING — owner** |
 
-Given gate G, `v1.0.1-rc.1` is published as a pre-release, not as stable.
+Given gate G, `v1.0.1-rc.2` is published as a pre-release, not as stable.

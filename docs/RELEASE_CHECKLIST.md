@@ -87,7 +87,7 @@ Status: **MANUAL VERIFICATION REQUIRED** (none of the three was automated in thi
 | Version consistency | PASS |
 | Archives + SHA-256 built | PASS |
 | CI configured | PASS |
-| CI executed on GitHub | PENDING (after first push) |
+| CI executed on GitHub | PASS (Python, Node, secret scan, packaging all green on `main`) |
 | Release notes | PASS |
 | Release decision documented | PASS |
 

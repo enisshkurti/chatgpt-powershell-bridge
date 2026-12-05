@@ -24,7 +24,7 @@ None of these are shipped in the release archives except the PyInstaller *bootlo
 
 ## Actions used in CI
 
-`actions/checkout@v4`, `actions/setup-python@v5`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `gitleaks/gitleaks-action@v2` — all under permissive licenses and pinned to major versions. For stricter supply-chain policy, pin them to commit SHAs.
+`actions/checkout@v7`, `actions/setup-python@v7`, `actions/setup-node@v6`, `actions/upload-artifact@v7`, `gitleaks/gitleaks-action@v3` — all under permissive licenses and pinned to major versions. For stricter supply-chain policy, pin them to commit SHAs.
 
 ## License compatibility
 

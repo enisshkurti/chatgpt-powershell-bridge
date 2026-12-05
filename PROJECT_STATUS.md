@@ -4,6 +4,11 @@
 **State:** V1.0.0 RELEASED
 **Last updated:** 2026-12-05
 
+- Repository: https://github.com/enisshkurti/chatgpt-powershell-bridge
+- Release: https://github.com/enisshkurti/chatgpt-powershell-bridge/releases/tag/v1.0.0
+- Release commit (tag `v1.0.0`): `bdca9ab`
+- CI: Python, Node, secret scan and packaging jobs green on `main`
+
 This is the single authoritative status document. It records what is implemented, what was verified, and what remains.
 
 ## Implemented

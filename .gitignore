@@ -1,0 +1,47 @@
+# Local prototype history, private evidence and machine-specific material.
+# The archived simulation prototype and its sandbox result files are kept on
+# disk for the owner but are never published.
+legacy/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.secrets/
+
+# Local runtime data
+logs/
+*.log
+*.sqlite3
+*.jsonl
+config.json
+.chrome-profile/
+
+# Build and tooling output
+.venv/
+venv/
+.buildtmp/
+dist/
+build/
+*.spec
+*.egg-info/
+__pycache__/
+*.py[cod]
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.bak
+*.tmp

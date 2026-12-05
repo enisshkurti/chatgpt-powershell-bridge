@@ -1,0 +1,188 @@
+# ChatGPT PowerShell Bridge - per-user installer (no administrator rights).
+#
+# Usage:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File install\install.ps1
+#
+# Optional:
+#   -InstallDir <path>   default: %LOCALAPPDATA%\ChatGptPowerShellBridge
+#   -SkipExtensionCopy   do not copy the unpacked extension
+#   -NoVerify            skip the post-install diagnostics
+
+[CmdletBinding()]
+param(
+    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "ChatGptPowerShellBridge"),
+    [switch]$SkipExtensionCopy,
+    [switch]$NoVerify
+)
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$HostName = "com.chatgpt.powershell_bridge"
+$ExtensionId = "diijmkpljheligcamccifepinpejmngb"
+$AppDir = Join-Path $InstallDir "app"
+$NativeDir = Join-Path $InstallDir "native"
+$ManifestPath = Join-Path $NativeDir "$HostName.json"
+$LauncherPath = Join-Path $InstallDir "native-host.cmd"
+
+function Step($message) { Write-Host "  $message" }
+function Fail($message) { Write-Host "ERROR: $message" -ForegroundColor Red; exit 1 }
+
+Write-Host ""
+Write-Host "ChatGPT PowerShell Bridge - installer" -ForegroundColor Cyan
+Write-Host "Install location: $InstallDir"
+Write-Host ""
+
+# ---------------------------------------------------------------- prerequisites
+if (-not (Test-Path (Join-Path $RepoRoot "bridge\native_host.py"))) {
+    Fail "bridge\native_host.py not found. Run this script from the downloaded release folder."
+}
+if (-not (Test-Path (Join-Path $RepoRoot "extension\manifest.json"))) {
+    Fail "extension\manifest.json not found. The release archive is incomplete."
+}
+
+$StandaloneExe = Join-Path $RepoRoot "native-host\CPB-NativeHost.exe"
+if (-not (Test-Path $StandaloneExe)) {
+    $builtExe = Join-Path $RepoRoot "dist\CPB-NativeHost.exe"
+    if (Test-Path $builtExe) { $StandaloneExe = $builtExe }
+}
+$PythonPath = $null
+$UsePyLauncher = $false
+
+if (-not (Test-Path $StandaloneExe)) {
+    $python = Get-Command "python.exe" -ErrorAction SilentlyContinue
+    if ($python) {
+        $PythonPath = $python.Source
+    } else {
+        $py = Get-Command "py.exe" -ErrorAction SilentlyContinue
+        if ($py) {
+            $PythonPath = $py.Source
+            $UsePyLauncher = $true
+        }
+    }
+    if (-not $PythonPath) {
+        Fail "Python 3.9+ was not found and this package has no standalone host. Install Python from https://www.python.org/downloads/windows/ and re-run the installer."
+    }
+    $versionText = & $PythonPath -c "import sys; print('%d.%d' % sys.version_info[:2])"
+    $parts = $versionText.Trim().Split(".")
+    if ([int]$parts[0] -lt 3 -or ([int]$parts[0] -eq 3 -and [int]$parts[1] -lt 9)) {
+        Fail "Python $versionText is too old. Python 3.9 or newer is required."
+    }
+    Step "Python: $PythonPath ($versionText)"
+} else {
+    Step "Standalone host: $StandaloneExe"
+}
+
+# ----------------------------------------------------------------- copy files
+Step "Copying the bridge to $AppDir"
+if (Test-Path $AppDir) {
+    Remove-Item -Path $AppDir -Recurse -Force
+}
+New-Item -ItemType Directory -Path $AppDir -Force | Out-Null
+Copy-Item -Path (Join-Path $RepoRoot "bridge") -Destination $AppDir -Recurse -Force
+Copy-Item -Path (Join-Path $RepoRoot "security") -Destination $AppDir -Recurse -Force
+Get-ChildItem -Path $AppDir -Recurse -Directory -Filter "__pycache__" |
+    ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+
+if (Test-Path $StandaloneExe) {
+    Copy-Item -Path $StandaloneExe -Destination (Join-Path $AppDir "CPB-NativeHost.exe") -Force
+}
+
+if (-not $SkipExtensionCopy) {
+    Copy-Item -Path (Join-Path $RepoRoot "extension") -Destination $AppDir -Recurse -Force
+    Step "Extension copied to $(Join-Path $AppDir 'extension')"
+}
+
+New-Item -ItemType Directory -Path $NativeDir -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $InstallDir "logs") -Force | Out-Null
+
+# ------------------------------------------------------------------- launcher
+if (Test-Path $StandaloneExe) {
+    $HostTarget = Join-Path $AppDir "CPB-NativeHost.exe"
+} else {
+    $HostTarget = $LauncherPath
+    if ($UsePyLauncher) {
+        $commandLine = "@echo off`r`nsetlocal`r`n`"$PythonPath`" -3 -I -u `"$AppDir\bridge\native_host.py`" %*`r`n"
+    } else {
+        $commandLine = "@echo off`r`nsetlocal`r`n`"$PythonPath`" -I -u `"$AppDir\bridge\native_host.py`" %*`r`n"
+    }
+    [IO.File]::WriteAllText($LauncherPath, $commandLine, (New-Object Text.UTF8Encoding($false)))
+    Step "Launcher: $LauncherPath"
+}
+
+# ------------------------------------------------------ native host manifest
+$manifest = [ordered]@{
+    name            = $HostName
+    description     = "ChatGPT PowerShell Bridge native messaging host"
+    path            = $HostTarget
+    type            = "stdio"
+    allowed_origins = @("chrome-extension://$ExtensionId/")
+}
+$json = $manifest | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText($ManifestPath, $json, (New-Object Text.UTF8Encoding($false)))
+Step "Native host manifest: $ManifestPath"
+
+# ---------------------------------------------------------------- registration
+$browsers = [ordered]@{
+    "Chrome" = "Software\Google\Chrome\NativeMessagingHosts"
+    "Edge"   = "Software\Microsoft\Edge\NativeMessagingHosts"
+    "Brave"  = "Software\BraveSoftware\Brave-Browser\NativeMessagingHosts"
+}
+
+$registered = @()
+foreach ($browser in $browsers.Keys) {
+    $keyPath = "HKCU:\$($browsers[$browser])\$HostName"
+    try {
+        New-Item -Path $keyPath -Force | Out-Null
+        Set-Item -Path $keyPath -Value $ManifestPath
+        $registered += $browser
+        Step "Registered for $browser"
+    } catch {
+        Step "Could not register for $browser (skipped): $($_.Exception.Message)"
+    }
+}
+
+if ($registered.Count -eq 0) {
+    Fail "No browser registration could be written. Nothing was executed."
+}
+
+# ---------------------------------------------------------------- config file
+$ConfigPath = Join-Path $InstallDir "config.json"
+if (-not (Test-Path $ConfigPath)) {
+    $env:CPB_DATA_DIR = $InstallDir
+    if (Test-Path $StandaloneExe) {
+        Step "Creating default configuration (host will do this on first run)"
+    } else {
+        & $PythonPath -I -c "import sys; sys.path.insert(0, r'$AppDir'); from bridge import config; config.save_config(config.load_config())"
+        if ($LASTEXITCODE -ne 0) { Fail "Could not create the default configuration." }
+    }
+    Step "Configuration: $ConfigPath"
+} else {
+    Step "Existing configuration preserved: $ConfigPath"
+}
+
+# ------------------------------------------------------------------ verify
+if (-not $NoVerify) {
+    Write-Host ""
+    Write-Host "Verifying installation" -ForegroundColor Cyan
+    if (Test-Path $StandaloneExe) {
+        & (Join-Path $AppDir "CPB-NativeHost.exe") --diagnose
+    } elseif ($UsePyLauncher) {
+        & $PythonPath -3 -I (Join-Path $AppDir "bridge\diagnostics.py")
+    } else {
+        & $PythonPath -I (Join-Path $AppDir "bridge\diagnostics.py")
+    }
+}
+
+Write-Host ""
+Write-Host "Installation complete." -ForegroundColor Green
+Write-Host ""
+Write-Host "Next steps:"
+Write-Host "  1. Open chrome://extensions (or edge://extensions / brave://extensions)."
+Write-Host "  2. Enable Developer mode."
+Write-Host "  3. Choose 'Load unpacked' and select:"
+Write-Host "     $(Join-Path $AppDir 'extension')"
+Write-Host "  4. Open ChatGPT, ask for a PowerShell command, and use 'Run with Bridge'."
+Write-Host ""
+Write-Host "Real execution is disabled by default. Enable it in the extension settings."
+Write-Host "Uninstall with: powershell -NoProfile -ExecutionPolicy Bypass -File install\uninstall.ps1"
+Write-Host ""

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatGPT PowerShell Bridge</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="21" height="21" rx="5" />
+          <path d="M7 8.5 10.5 12 7 15.5" />
+          <path d="M12.5 15.5h4.5" />
+        </svg>
+        <div class="brand-text">
+          <h1>PowerShell Bridge</h1>
+          <p>Local · approval required</p>
+        </div>
+      </div>
+      <button id="refresh" class="icon-button" type="button" title="Refresh and reconnect" aria-label="Refresh and reconnect">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.7" />
+          <path d="M13.4 2.2v3.2h-3.2" />
+        </svg>
+      </button>
+    </header>
+
+    <section class="statusbar" aria-live="polite">
+      <div class="status-item">
+        <span id="bridge-dot" class="dot"></span>
+        <span class="status-label">Bridge</span>
+        <strong id="bridge-status">Connecting…</strong>
+      </div>
+      <div class="status-item">
+        <span id="ps-dot" class="dot"></span>
+        <span class="status-label">PowerShell</span>
+        <strong id="ps-status">—</strong>
+      </div>
+      <span id="mode-badge" class="badge">Simulation</span>
+    </section>
+
+    <div id="error-banner" class="banner" hidden>
+      <span id="error-text"></span>
+      <button id="reconnect" class="link-button" type="button">Reconnect</button>
+    </div>
+
+    <main>
+      <section id="onboarding" class="card onboarding" hidden>
+        <h2>Get started</h2>
+        <ol>
+          <li>Install the native host on this computer.</li>
+          <li>Load the extension (it is already loaded if you can see this).</li>
+          <li>Ask ChatGPT for a PowerShell command.</li>
+          <li>Press <em>Run with Bridge</em> under the code block.</li>
+          <li>Approve the exact command here.</li>
+        </ol>
+        <p class="muted">Full instructions: <code>docs/INSTALLATION.md</code></p>
+      </section>
+
+      <section id="approval-section" class="card" hidden>
+        <div class="card-head">
+          <h2>Awaiting approval</h2>
+          <span id="queue-count" class="badge subtle"></span>
+        </div>
+
+        <div id="approval-body">
+          <div class="meta">
+            <div class="meta-row"><span>Directory</span><code id="approval-cwd"></code></div>
+            <div class="meta-row"><span>Runtime</span><code id="approval-runtime"></code></div>
+            <div class="meta-row"><span>Risk</span><span id="approval-risk" class="badge"></span></div>
+          </div>
+          <p id="risk-reasons" class="hint"></p>
+          <pre id="approval-command" class="command"></pre>
+
+          <div id="edit-panel" class="edit-panel" hidden>
+            <label for="edit-command">Command</label>
+            <textarea id="edit-command" spellcheck="false" rows="5"></textarea>
+            <label for="edit-cwd">Working directory</label>
+            <input id="edit-cwd" type="text" spellcheck="false" />
+            <p class="hint">Editing resets the approval; review the new preview before running.</p>
+            <button id="update-preview" class="button secondary" type="button">Update preview</button>
+          </div>
+
+          <div class="actions">
+            <button id="approve" class="button primary" type="button">Run command</button>
+            <button id="edit" class="button secondary" type="button">Edit</button>
+            <button id="discard" class="button ghost" type="button">Discard</button>
+          </div>
+          <p class="hint">Approval is bound to this exact command and directory. Nothing runs until you press Run.</p>
+        </div>
+
+        <div id="approval-empty" class="empty" hidden>
+          <p>No commands waiting. Select <strong>Run with Bridge</strong> under a PowerShell block in ChatGPT.</p>
+        </div>
+      </section>
+
+      <section id="result-section" class="card" hidden>
+        <div class="card-head">
+          <h2>Last result</h2>
+          <span id="result-status" class="badge"></span>
+        </div>
+        <div class="meta compact">
+          <div class="meta-row"><span>Exit</span><code id="result-exit">—</code></div>
+          <div class="meta-row"><span>Duration</span><code id="result-duration">—</code></div>
+          <div class="meta-row"><span>Directory</span><code id="result-cwd"></code></div>
+        </div>
+        <div id="sensitive-note" class="banner warn" hidden>
+          This output looks sensitive. It was redacted where possible and is not submitted automatically.
+        </div>
+        <pre id="result-output" class="output"></pre>
+        <div class="actions">
+          <button id="insert" class="button primary" type="button">Insert into ChatGPT</button>
+          <button id="insert-send" class="button secondary" type="button">Insert &amp; send</button>
+          <button id="copy" class="button ghost" type="button">Copy</button>
+        </div>
+      </section>
+
+      <section id="history-section" class="card" hidden>
+        <div class="card-head">
+          <h2>History</h2>
+          <button id="clear-history" class="link-button" type="button">Clear</button>
+        </div>
+        <ul id="history-list" class="history"></ul>
+      </section>
+
+      <details id="settings" class="card settings">
+        <summary>Settings</summary>
+        <div class="settings-body">
+          <label class="check">
+            <input id="set-simulation" type="checkbox" />
+            <span>Simulation mode<small>Commands are validated but never executed.</small></span>
+          </label>
+          <label class="check">
+            <input id="set-real" type="checkbox" />
+            <span>Allow real execution<small>Required, with per-command approval, to run PowerShell.</small></span>
+          </label>
+          <label class="check">
+            <input id="set-auto-insert" type="checkbox" />
+            <span>Insert results automatically<small>Adds output to the composer without sending it.</small></span>
+          </label>
+          <label class="check">
+            <input id="set-auto-submit" type="checkbox" />
+            <span>Submit results automatically<small>Sensitive output is always held for review.</small></span>
+          </label>
+
+          <label class="field" for="set-runtime">PowerShell runtime</label>
+          <select id="set-runtime"></select>
+
+          <label class="field" for="set-timeout">Timeout (seconds)</label>
+          <input id="set-timeout" type="number" min="1" max="600" step="1" />
+
+          <label class="field" for="set-dirs">Approved directories (one per line, optional)</label>
+          <textarea id="set-dirs" rows="3" spellcheck="false" placeholder="C:\Users\you\Projects"></textarea>
+
+          <button id="save-settings" class="button secondary" type="button">Save settings</button>
+          <p id="settings-note" class="hint"></p>
+        </div>
+      </details>
+    </main>
+
+    <footer class="footer">
+      <button id="stop" class="button danger" type="button">Stop all</button>
+      <span class="spacer"></span>
+      <span id="version" class="muted"></span>
+    </footer>
+
+    <div id="toast" class="toast" hidden></div>
+    <script src="../protocol.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

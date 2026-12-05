@@ -136,8 +136,11 @@
   }
 
   function messageKey(root, index) {
-    const holder = root.closest("[data-message-id]") || root.querySelector("[data-message-id]");
-    const id = holder && holder.getAttribute("data-message-id");
+    const holder =
+      root.closest("[data-message-id], [data-dil-message-id]") ||
+      root.querySelector("[data-message-id], [data-dil-message-id]");
+    const id =
+      holder && (holder.getAttribute("data-message-id") || holder.getAttribute("data-dil-message-id"));
     if (id) return "m:" + id + ":" + index;
     const text = (root.innerText || "").slice(0, 400);
     return "h:" + P.commandFingerprint(text) + ":" + index;
@@ -150,6 +153,14 @@
     let roots = document.querySelectorAll('[data-message-author-role="assistant"]');
     if (!roots.length) {
       roots = document.querySelectorAll('article[data-testid^="conversation-turn"]');
+    }
+    if (!roots.length) {
+      // Current ChatGPT marks assistant turns with data-dil-response and code
+      // blocks with data-code-block; the legacy role attributes are gone.
+      roots = document.querySelectorAll("[data-dil-response]");
+    }
+    if (!roots.length) {
+      roots = document.querySelectorAll('[data-client-defined-widget="code_block"]');
     }
 
     roots.forEach((root) => {
@@ -180,11 +191,40 @@
 
   /* ------------------------------------------------------------- composer */
 
+  function isRendered(element) {
+    if (!element || element.offsetParent === null) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
   function findComposer() {
+    // ChatGPT renders a hidden 0x0 composer alongside the real one, so an id or
+    // role match alone is not enough: the element must actually have a box.
+    const direct = document.querySelector("#prompt-textarea");
+    if (isRendered(direct)) return direct;
+
+    // The live composer is a ProseMirror textbox without a stable id.
+    // Prefer the rendered editor whose label talks about chatting, then the
+    // last rendered editor inside a form, so a search box never wins.
+    const editors = Array.from(document.querySelectorAll('[contenteditable="true"]')).filter(isRendered);
+    if (!editors.length) return null;
+    const labelled = editors.filter((element) =>
+      /chat|ask|message|prompt/i.test(element.getAttribute("aria-label") || "")
+    );
+    if (labelled.length) return labelled[labelled.length - 1];
+    const inForm = editors.filter((element) => element.closest("form"));
+    if (inForm.length) return inForm[inForm.length - 1];
+    return editors[editors.length - 1];
+  }
+
+  function findSendButton() {
     return (
-      document.querySelector("#prompt-textarea") ||
-      document.querySelector('form div[contenteditable="true"]') ||
-      document.querySelector('div[contenteditable="true"]')
+      document.querySelector('[data-testid="send-button"]') ||
+      document.querySelector('button[aria-label="Send prompt"]') ||
+      Array.from(document.querySelectorAll("button")).find((button) =>
+        /^send/i.test(button.getAttribute("aria-label") || "")
+      ) ||
+      null
     );
   }
 
@@ -220,9 +260,7 @@
 
     if (submit) {
       setTimeout(() => {
-        const button =
-          document.querySelector('[data-testid="send-button"]') ||
-          document.querySelector('button[aria-label="Send prompt"]');
+        const button = findSendButton();
         if (button && !button.disabled) button.click();
       }, 350);
     }

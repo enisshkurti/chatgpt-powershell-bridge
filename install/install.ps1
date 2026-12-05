@@ -78,12 +78,25 @@ if (-not (Test-Path $StandaloneExe)) {
 
 # ----------------------------------------------------------------- copy files
 Step "Copying the bridge to $AppDir"
+# A native host that is still running keeps CPB-NativeHost.exe locked. Removing
+# the whole directory first used to wipe the installation and then fail, so the
+# removal is best effort and the files are always written on top of what is left.
+Get-Process -Name "CPB-NativeHost" -ErrorAction SilentlyContinue |
+    Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 300
 if (Test-Path $AppDir) {
-    Remove-Item -Path $AppDir -Recurse -Force
+    try {
+        Remove-Item -Path $AppDir -Recurse -Force -ErrorAction Stop
+    } catch {
+        Write-Warning "A bridge process still holds files in $AppDir; updating in place."
+    }
 }
 New-Item -ItemType Directory -Path $AppDir -Force | Out-Null
-Copy-Item -Path (Join-Path $RepoRoot "bridge") -Destination $AppDir -Recurse -Force
-Copy-Item -Path (Join-Path $RepoRoot "security") -Destination $AppDir -Recurse -Force
+foreach ($folder in @("bridge", "security")) {
+    $target = Join-Path $AppDir $folder
+    New-Item -ItemType Directory -Path $target -Force | Out-Null
+    Copy-Item -Path (Join-Path (Join-Path $RepoRoot $folder) "*") -Destination $target -Recurse -Force
+}
 Get-ChildItem -Path $AppDir -Recurse -Directory -Filter "__pycache__" |
     ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
 
@@ -92,8 +105,13 @@ if (Test-Path $StandaloneExe) {
 }
 
 if (-not $SkipExtensionCopy) {
-    Copy-Item -Path (Join-Path $RepoRoot "extension") -Destination $AppDir -Recurse -Force
-    Step "Extension copied to $(Join-Path $AppDir 'extension')"
+    $extensionTarget = Join-Path $AppDir "extension"
+    New-Item -ItemType Directory -Path $extensionTarget -Force | Out-Null
+    Copy-Item -Path (Join-Path (Join-Path $RepoRoot "extension") "*") -Destination $extensionTarget -Recurse -Force
+    if (-not (Test-Path (Join-Path $extensionTarget "manifest.json"))) {
+        Fail "The extension files could not be installed into $extensionTarget."
+    }
+    Step "Extension copied to $extensionTarget"
 }
 
 New-Item -ItemType Directory -Path $NativeDir -Force | Out-Null

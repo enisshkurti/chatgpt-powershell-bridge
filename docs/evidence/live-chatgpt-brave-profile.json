@@ -1,0 +1,74 @@
+{
+  "profile": "C:\\Users\\PC\\AppData\\Local\\ChatGptPowerShellBridge\\brave-profile",
+  "date": "2026-12-05T10:49:50.456Z",
+  "results": [
+    {
+      "name": "chatgpt.com loaded",
+      "status": "PASS",
+      "detail": "https://chatgpt.com/"
+    },
+    {
+      "name": "signed-in session available",
+      "status": "PASS",
+      "detail": "composer present"
+    },
+    {
+      "name": "extension loaded in Brave",
+      "status": "PASS",
+      "detail": "v1.0.1"
+    },
+    {
+      "name": "native host connected",
+      "status": "PASS",
+      "detail": "Connected"
+    },
+    {
+      "name": "test prompt sent",
+      "status": "PASS",
+      "detail": "one message in a new chat"
+    },
+    {
+      "name": "assistant PowerShell block detected",
+      "status": "PASS",
+      "detail": "Write-Output \"BRIDGE_LIVE_OK\""
+    },
+    {
+      "name": "Run with Bridge offered on the live message",
+      "status": "PASS",
+      "detail": "1 button(s)"
+    },
+    {
+      "name": "live block queued",
+      "status": "PASS",
+      "detail": "Queued for review — open the bridge extension to approve it."
+    },
+    {
+      "name": "approval preview matches the live block",
+      "status": "PASS",
+      "detail": "Write-Output \"BRIDGE_LIVE_OK\""
+    },
+    {
+      "name": "simulation does not execute",
+      "status": "PASS",
+      "detail": "Simulated (not executed)"
+    },
+    {
+      "name": "real PowerShell output captured from a live command",
+      "status": "PASS",
+      "detail": "BRIDGE_LIVE_OK"
+    },
+    {
+      "name": "execution reported Completed",
+      "status": "PASS",
+      "detail": "Completed (previous: Simulated (not executed))"
+    },
+    {
+      "name": "result inserted into the same conversation",
+      "status": "PASS",
+      "detail": "inserted"
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "pending": 0
+}

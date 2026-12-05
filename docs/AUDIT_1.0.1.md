@@ -76,8 +76,27 @@ Residual limitation (documented in `docs/THREAT_MODEL.md`): a process created wi
 `CREATE_BREAKAWAY_FROM_JOB` can still leave the job, and this is process containment,
 not a filesystem sandbox.
 
-## What the audit could not verify
+## What the audit could not verify — and what the live run found
 
-The extension's behaviour against **live, signed-in ChatGPT output**. That requires an
-owner session; the browser acceptance run uses a replica page served on the real origin.
-See `docs/BROWSER_ACCEPTANCE.md`.
+The audit could not verify the extension against **live, signed-in ChatGPT output**; the
+browser acceptance run used a replica page served on the real origin. That gap was
+closed afterwards with an automated run in an isolated Brave profile against a signed-in
+`chatgpt.com` session (13/13 checks, `docs/evidence/live-chatgpt-brave-profile.json`),
+and it surfaced four defects the replica could not:
+
+1. **Detection (high).** Assistant turns no longer carry `data-message-author-role` or
+   `article[data-testid^="conversation-turn"]`. They now use `data-dil-response`, with
+   code blocks marked `data-code-block` / `data-client-defined-widget="code_block"`.
+   Without fallbacks the *Run with Bridge* button never appeared on the live page.
+2. **Composer selection (high).** `#prompt-textarea` is gone; the editor is a ProseMirror
+   `div[contenteditable][role="textbox"]`, and the page also renders a hidden 0×0 editor
+   that a plain selector matches first. Selection now requires a rendered non-zero box.
+3. **Send control (low).** The button is labelled `Send` and has no data-testid; the
+   auto-submit matcher accepts both forms.
+4. **Installer (medium).** `Remove-Item -Recurse` on the application directory deleted the
+   rest of the installation and then failed on a locked `CPB-NativeHost.exe`, leaving a
+   broken tree. The installer now stops stale hosts, removes only when possible, updates
+   files in place and verifies the installed extension.
+
+All four are fixed and re-verified: the live run passes 13/13 and the replica acceptance
+still passes 18/18 in Brave and Edge.

@@ -47,6 +47,30 @@ several isolation and replay details are fixed as well. No feature scope was add
   queues the assistant's PowerShell block, approves it and checks the real output — it
   reports PENDING instead of guessing when the profile is signed out.
 
+### Fixed during live validation
+
+The browser gate was finally exercised against a **signed-in** session on the real
+`chatgpt.com`. That run exposed UI changes the replica page could not show:
+
+- ChatGPT no longer renders `[data-message-author-role]` or
+  `article[data-testid^="conversation-turn"]`. Assistant turns now carry
+  `data-dil-response`, and code blocks carry `data-code-block` and
+  `data-client-defined-widget="code_block"`. The content script gained those
+  fallbacks; without them no *Run with Bridge* button appeared on the live site.
+- The live composer is a ProseMirror `div[contenteditable][role="textbox"]` without
+  `#prompt-textarea`, and the page also contains a hidden 0×0 editor. Composer
+  selection now requires a rendered box of non-zero size, so the hidden editor can no
+  longer be chosen and insertions land in the visible composer.
+- The send control is labelled `Send` and has no `data-testid="send-button"`; the
+  optional auto-submit matcher accepts both forms.
+- The installer removed the whole application directory and then failed when a running
+  native host held `CPB-NativeHost.exe`, leaving a half-installed tree. It now stops
+  stale hosts, removes only when possible, updates files in place and verifies the
+  installed extension.
+
+The live result is recorded in `docs/BROWSER_ACCEPTANCE.md` and
+`docs/evidence/live-chatgpt-brave-profile.json`.
+
 ### Changed
 
 - Release archives include the documentation set (`docs/`, policy and status files).

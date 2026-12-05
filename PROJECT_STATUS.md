@@ -1,13 +1,14 @@
 # Project status
 
-**Version:** 1.0.1 (release candidate `v1.0.1-rc.3`)
+**Version:** 1.0.1 (stable)
 **Last updated:** 2026-12-05
-**State:** Release candidate — the core browser gate is **pending owner verification on
-a signed-in ChatGPT session**.
+**State:** Released. The browser gate was met by an automated live run against a
+signed-in ChatGPT session (13/13 checks); see `docs/BROWSER_ACCEPTANCE.md`.
 
 - Repository: https://github.com/enisshkurti/chatgpt-powershell-bridge
 - Previous stable release: `v1.0.0` (tag `bdca9ab`, assets rebuilt later)
-- Release candidate: `v1.0.1-rc.3` (tag `26dd533`, published as a pre-release)
+- Release candidates: `v1.0.1-rc.1` … `v1.0.1-rc.3` (pre-releases, superseded by the
+  stable release)
 - Published checksums (`SHA256SUMS.txt`, verified after download):
   - `CHATGPT-POWERSHELL-BRIDGE-v1.0.1-windows-x64.zip` — `fd4347e0028b79230118af68399e938b18ad1ce2777c2f490169cc47da371f19`
   - `CHATGPT-POWERSHELL-BRIDGE-extension-v1.0.1.zip` — `ac73fd2c2386010d29265d806eaee277d032e35e7ee2c8e1813858b1b331b0b9`
@@ -38,6 +39,8 @@ Each item below was observed in a command whose output was inspected.
 | Service-worker queue, dedupe, token handling, insertion routing | 13 Node tests |
 | Browser end-to-end (Brave, Edge) incl. real execution and insertion | 18/18 checks each |
 | Extension loads and connects on the real chatgpt.com origin | 5/5 live smoke checks |
+| Detection of a real assistant code block on a signed-in chatgpt.com page | `docs/evidence/live-chatgpt-brave-profile.json`, 13/13 |
+| Real PowerShell execution from a live ChatGPT command, result returned and inserted into the same live conversation | same evidence file (`BRIDGE_LIVE_OK`, `Completed`, inserted) |
 | Installer: fresh install without Python, upgrade from 1.0.0, purge | `scripts/verify_installer.sh`, 7/7 |
 | Standalone host without Python | `--version`, framed round trip, no-Python install |
 | Version consistency across components | `scripts/build_release.py` checks |
@@ -47,8 +50,6 @@ Each item below was observed in a command whose output was inspected.
 
 | Item | Why |
 | --- | --- |
-| Detection of a **real** ChatGPT assistant code block | The content script mounts and runs on chatgpt.com, but selecting a live assistant message requires a signed-in session. The replica page uses the same selectors. |
-| Composer insertion in the **real** ChatGPT editor | Exercised against the replica `#prompt-textarea`; the live editor may differ. |
 | Chrome and Edge *usability* by a person | Edge was verified automatically; Chrome could not be loaded under automation. |
 | `-Purge` on a real user installation | Only disposable directories were purged. |
 
@@ -56,7 +57,6 @@ Each item below was observed in a command whose output was inspected.
 
 - Windows 10 (all testing on Windows 11 26100).
 - Google Chrome (blocked by the browser's extension loading policy under automation).
-- Signed-in ChatGPT conversation (owner acceptance step).
 - Non-English Windows locales.
 - Long-running commands beyond the configured maximum timeout.
 - Very large outputs beyond the 256 KiB default capture cap.

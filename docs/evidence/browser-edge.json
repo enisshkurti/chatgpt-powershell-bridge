@@ -2,7 +2,7 @@
   "browser": "edge",
   "browserProduct": "Edg/158.0.4370.61",
   "extensionVersion": "v1.0.1",
-  "date": "2026-12-05T09:08:09.498Z",
+  "date": "2026-12-05T10:55:26.897Z",
   "results": [
     {
       "name": "extension is installed and active",
@@ -62,7 +62,7 @@
     {
       "name": "structured output capture (stdout, exit, duration)",
       "status": "PASS",
-      "detail": "stdout captured (21 chars), duration 389 ms"
+      "detail": "stdout captured (21 chars), duration 575 ms"
     },
     {
       "name": "result insertion into the originating conversation",

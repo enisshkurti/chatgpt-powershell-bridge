@@ -2,7 +2,7 @@
   "browser": "brave",
   "browserProduct": "Chrome/158.0.8127.108",
   "extensionVersion": "v1.0.1",
-  "date": "2026-12-05T09:30:39.672Z",
+  "date": "2026-12-05T10:53:25.047Z",
   "results": [
     {
       "name": "extension is installed and active",
@@ -62,7 +62,7 @@
     {
       "name": "structured output capture (stdout, exit, duration)",
       "status": "PASS",
-      "detail": "stdout captured (21 chars), duration 440 ms"
+      "detail": "stdout captured (21 chars), duration 580 ms"
     },
     {
       "name": "result insertion into the originating conversation",

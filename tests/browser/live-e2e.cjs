@@ -51,7 +51,10 @@ const profileDir = arg(
 );
 const port = Number(arg("port", "9360"));
 const allowSignedIn = process.argv.includes("--signed-in");
-const keepOpen = process.argv.includes("--keep");
+const keepOpen = process.argv.includes("--keep") || process.argv.includes("--attach");
+// --attach uses a browser that is already running on the debugging port, so a
+// session the owner just signed in to is never interrupted.
+const attachOnly = process.argv.includes("--attach");
 
 const results = [];
 const record = (name, status, detail) => {
@@ -69,13 +72,15 @@ const DEEP = `(function () {
   return walk(document, []);
 })()`;
 
+const COUNT_PILLS = DEEP.replace("return walk(document, []);", "return walk(document, []).length;");
+
 const CLICK_PILL = DEEP.replace("return walk(document, []);", `
   const buttons = walk(document, []);
   if (!buttons.length) return "NO_BUTTON";
   buttons[buttons.length - 1].click();
   return "CLICKED";`);
 
-const TOAST = `(function () {
+const TOAST_TEXT = `(function () {
   function walk(root, out) {
     const all = root.querySelectorAll ? Array.from(root.querySelectorAll("*")) : [];
     for (const node of all) {
@@ -88,10 +93,19 @@ const TOAST = `(function () {
   return toasts.length ? toasts[0].textContent : "";
 })()`;
 
-const COMPOSER = `(function () {
-  const el = document.querySelector("#prompt-textarea");
-  return el ? el.innerText : "";
+// The live composer is a ProseMirror textbox; #prompt-textarea is only a
+// legacy selector kept as the first choice.
+// ChatGPT renders a hidden 0x0 composer next to the real one, so a plain
+// selector picks the wrong element. Take the last editor that has a box.
+const FIND_COMPOSER = `(function () {
+  const list = Array.from(document.querySelectorAll('#prompt-textarea, [contenteditable="true"]')).filter(function (element) {
+    if (element.offsetParent === null) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+  return list.length ? list[list.length - 1] : null;
 })()`;
+const COMPOSER = `(function () { const el = ${FIND_COMPOSER}; return el ? el.innerText : ""; })()`;
 
 async function waitFor(cdp, session, expression, timeoutMs, label) {
   const deadline = Date.now() + (timeoutMs || 20000);
@@ -99,7 +113,13 @@ async function waitFor(cdp, session, expression, timeoutMs, label) {
   while (Date.now() < deadline) {
     try {
       last = await cdp.evaluate(session, expression);
-      if (last) return last;
+      // A navigation can tear down the execution context mid-evaluation; that
+      // surfaces as a string, not a value. Keep polling instead of asserting.
+      if (typeof last === "string" && last.startsWith("evaluate failed")) {
+        // transient
+      } else if (last) {
+        return last;
+      }
     } catch (error) {
       last = error.message;
     }
@@ -131,7 +151,7 @@ async function main() {
   console.log(`profile: ${profileDir}`);
   console.log(`extension: ${extensionDir}`);
 
-  const browser = spawn(
+  const browser = attachOnly ? null : spawn(
     BRAVE,
     [
       `--user-data-dir=${profileDir}`,
@@ -150,20 +170,21 @@ async function main() {
   let cdp;
   try {
     cdp = await Cdp.connect(port);
-    let targets = await cdp.targets();
-    let target = targets.find((t) => t.type === "page" && (t.url || "").includes("chatgpt.com"));
-    let session;
-    if (target) {
-      session = await cdp.attach(target.targetId);
-      await cdp.send("Page.enable", {}, session).catch(() => {});
-      await cdp.send("Runtime.enable", {}, session).catch(() => {});
-      await cdp.send("Page.navigate", { url: "https://chatgpt.com/" }, session);
-    } else {
-      const created = await cdp.createPage("https://chatgpt.com/");
-      session = created.sessionId;
-      await cdp.send("Page.enable", {}, session).catch(() => {});
-      await cdp.send("Runtime.enable", {}, session).catch(() => {});
-    }
+    // Own exactly one tab. Reusing an existing ChatGPT tab can attach to a
+    // stale background tab that keeps rendering hidden composers and drops input.
+    const created = await cdp.createPage("https://chatgpt.com/");
+    const session = created.sessionId;
+    await cdp.send("Page.enable", {}, session).catch(() => {});
+    await cdp.send("Runtime.enable", {}, session).catch(() => {});
+    await cdp.send("Page.bringToFront", {}, session).catch(() => {});
+    // Background tabs are throttled and silently drop input; make this tab act
+    // focused and give it a real viewport.
+    await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }, session).catch(() => {});
+    await cdp.send(
+      "Emulation.setDeviceMetricsOverride",
+      { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false },
+      session
+    ).catch(() => {});
     await cdp.waitForExpression(
       session,
       `(() => location.href.includes("chatgpt.com") && document.readyState === "complete")()`,
@@ -176,10 +197,16 @@ async function main() {
       session,
       `(() => {
         if (document.readyState !== "complete") return null;
-        const composer = !!document.querySelector("#prompt-textarea");
+        const composer = !!(${FIND_COMPOSER});
         // Logged-out ChatGPT still renders a composer, so the login links are
         // the reliable signed-in signal.
-        const login = !!document.querySelector('a[href*="/auth/login"], [data-testid="login-button"], button[data-testid="welcome-login"]');
+        // Only a VISIBLE login link means signed out: the page keeps hidden
+        // auth links in the DOM even for authenticated users.
+        const login = Array.from(document.querySelectorAll('a[href*="/auth/login"], [data-testid="login-button"], button[data-testid="welcome-login"]'))
+          .some((element) => !!element.offsetParent);
+        // Keep waiting while the app shell renders: an immediate sample would
+        // report "signed out" on a page that simply has not painted yet.
+        if (!composer && !login) return null;
         return JSON.stringify({ href: location.href, composer, login, title: document.title });
       })()`,
       45000,
@@ -189,7 +216,7 @@ async function main() {
     record("chatgpt.com loaded", "PASS", info.href);
 
     if (!info.composer || info.login) {
-      record("signed-in session available", "PENDING", info.login ? "login link present; the profile is signed out" : "no composer");
+      record("signed-in session available", "PENDING", info.login ? "visible login link; the profile is signed out" : "no composer; the profile is signed out");
       record("live ChatGPT ↔ PowerShell validation", "PENDING", "needs a signed-in Brave profile");
       return;
     }
@@ -223,13 +250,13 @@ async function main() {
       return;
     }
 
-    // A fresh chat, created by this run. No existing conversation is opened.
-    await cdp.send("Page.navigate", { url: "https://chatgpt.com/" }, session);
+    // A fresh chat, created by this run. No existing conversation is opened;
+    // the tab was created on the root route above, so it only needs to settle.
     await waitFor(
       cdp,
       session,
-      `(() => document.readyState === "complete" && !!document.querySelector("#prompt-textarea"))()`,
-      45000,
+      `(() => document.readyState === "complete" && !!(${FIND_COMPOSER}))()`,
+      60000,
       "new chat"
     );
 
@@ -237,49 +264,104 @@ async function main() {
       "Reply with exactly one PowerShell line that prints BRIDGE_LIVE_OK, inside a single powershell code block. No explanation.";
     await cdp.evaluate(
       session,
-      `(() => {
-        const editor = document.querySelector("#prompt-textarea");
-        editor.focus();
-        editor.textContent = ${JSON.stringify(prompt)};
-        editor.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ${JSON.stringify(prompt)} }));
-        return editor.innerText.length;
-      })()`
+      `(() => { const editor = ${FIND_COMPOSER}; if (!editor) return false; editor.focus(); return document.activeElement === editor; })()`
     );
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const sent = await click(cdp, session, '[data-testid="send-button"]');
-    if (sent !== "CLICKED") {
+    // ProseMirror ignores synthetic textContent edits; type through the browser.
+    await cdp.send("Input.insertText", { text: prompt }, session);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    let typed = await cdp.evaluate(session, COMPOSER);
+    if (!typed.includes("BRIDGE_LIVE_OK")) {
       await cdp.evaluate(
         session,
         `(() => {
-          const editor = document.querySelector("#prompt-textarea");
+          const editor = ${FIND_COMPOSER};
+          if (!editor) return false;
+          editor.focus();
+          document.execCommand("insertText", false, ${JSON.stringify(prompt)});
+          editor.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ${JSON.stringify(prompt)} }));
+          return true;
+        })()`
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      typed = await cdp.evaluate(session, COMPOSER);
+      if (!typed.includes("BRIDGE_LIVE_OK")) {
+        throw new Error(`could not type into the composer (got ${JSON.stringify(typed.slice(0, 60))})`);
+      }
+    }
+    // A synthetic .click() leaves ChatGPT's React state stale; use a real click.
+    const sent = await cdp.evaluate(
+      session,
+      `(() => {
+        const button = document.querySelector('[data-testid="send-button"]') ||
+          Array.from(document.querySelectorAll("button")).find((b) => /^send/i.test(b.getAttribute("aria-label") || ""));
+        if (!button || button.disabled) return "MISSING";
+        const rect = button.getBoundingClientRect();
+        return JSON.stringify({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+      })()`
+    );
+    if (sent && sent.startsWith("{")) {
+      const point = JSON.parse(sent);
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y }, session);
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: point.x, y: point.y, button: "left", clickCount: 1 }, session);
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: point.x, y: point.y, button: "left", clickCount: 1 }, session);
+    } else {
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 }, session);
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 }, session);
+    }
+    if (!sent || sent === "MISSING") {
+      await cdp.evaluate(
+        session,
+        `(() => {
+          const editor = ${FIND_COMPOSER};
+          if (!editor) return false;
           editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }));
           return true;
         })()`
       );
     }
+    // Sending moves the app to /c/<id>; that works for both live layouts.
+    await waitFor(
+      cdp,
+      session,
+      `(() => location.pathname.indexOf("/c/") === 0 || document.querySelectorAll('[data-message-author-role="user"]').length > 0)()`,
+      30000,
+      "user message to appear"
+    );
     record("test prompt sent", "PASS", "one message in a new chat");
 
     const block = await waitFor(
       cdp,
       session,
       `(() => {
+        // Two live layouts: legacy role attributes, and the current UI where
+        // assistant turns carry data-dil-response.
         const messages = document.querySelectorAll('[data-message-author-role="assistant"]');
-        if (!messages.length) return "";
-        const last = messages[messages.length - 1];
-        const code = last.querySelector("pre code");
-        return code ? code.innerText.trim() : "";
+        if (messages.length) {
+          const code = messages[messages.length - 1].querySelector("pre code");
+          return code ? code.innerText.trim() : "";
+        }
+        const responses = document.querySelectorAll("[data-dil-response]");
+        if (!responses.length) return "";
+        const block = responses[responses.length - 1].querySelector("pre");
+        return block ? block.innerText.trim() : "";
       })()`,
       120000,
       "assistant code block"
     );
     record("assistant PowerShell block detected", "PASS", block.split("\n")[0].slice(0, 80));
 
-    const buttons = await waitFor(cdp, session, `(() => ${DEEP.slice(5, -3)}.length)()`, 20000, "run button");
+    const buttons = await waitFor(cdp, session, COUNT_PILLS, 20000, "run button");
     record("Run with Bridge offered on the live message", "PASS", `${buttons} button(s)`);
 
     const clicked = await cdp.evaluate(session, CLICK_PILL);
     if (clicked !== "CLICKED") throw new Error(clicked);
-    const toast = await waitFor(cdp, session, `(() => { const t = ${TOAST.slice(5, -3)}; return t && /Queued|Already/i.test(t) ? t : ""; })()`, 15000, "queue toast");
+    const toast = await waitFor(
+      cdp,
+      session,
+      `(() => { const t = ${TOAST_TEXT}; return t && /Queued|Already/i.test(t) ? t : ""; })()`,
+      15000,
+      "queue toast"
+    );
     record("live block queued", "PASS", toast);
 
     const preview = await waitFor(
@@ -325,7 +407,16 @@ async function main() {
     }
 
     const previous = await popupText(cdp, popupTarget.sessionId, "#result-status");
+    // Approving again re-runs the queued command, now in real mode. The pill is
+    // clicked again only to prove the queue accepts a second item.
     await cdp.evaluate(session, CLICK_PILL);
+    await waitFor(
+      cdp,
+      session,
+      `(() => { const t = ${TOAST_TEXT}; return t && /Queued|Already/i.test(t) ? t : ""; })()`,
+      15000,
+      "second queue toast"
+    );
     await waitFor(
       cdp,
       popupTarget.sessionId,
@@ -354,7 +445,7 @@ async function main() {
     const inserted = await waitFor(
       cdp,
       session,
-      `(() => { const el = document.querySelector("#prompt-textarea"); return el && el.innerText.includes("ChatGPT PowerShell Bridge") ? "inserted" : ""; })()`,
+      `(() => { const el = ${FIND_COMPOSER}; return el && el.innerText.includes("ChatGPT PowerShell Bridge") ? "inserted" : ""; })()`,
       20000,
       "insertion into the live conversation"
     );

@@ -101,7 +101,38 @@ profile is signed out it records PENDING rather than a pass.
 and run it; Brave starts with the extension loaded alongside the owner's other
 extensions, without any change to the profile or shortcuts.
 
-## Remaining owner step (required for the browser gate)
+## Live validation on a signed-in ChatGPT session
+
+Run on 2026-12-05 with an unmodified installed extension, an isolated dedicated Brave
+profile (`%LOCALAPPDATA%\ChatGptPowerShellBridge\brave-profile`), and a debugging port
+bound to `127.0.0.1` only. The owner's Default profile was never opened, and no cookie,
+credential or session was read out of the browser.
+
+Command: `node tests/browser/live-e2e.cjs --attach --signed-in --port 9378`
+
+Result: **13 passed, 0 failed, 0 pending** — evidence in
+`docs/evidence/live-chatgpt-brave-profile.json`.
+
+| Check | Result |
+| --- | --- |
+| chatgpt.com loads in the isolated profile | PASS |
+| Signed-in session (composer present) | PASS |
+| Extension loaded in Brave | PASS (v1.0.1) |
+| Native host connected | PASS |
+| One prompt sent in a new chat | PASS |
+| Assistant PowerShell block detected on the live page | PASS (`Write-Output "BRIDGE_LIVE_OK"`) |
+| *Run with Bridge* offered under the live block | PASS |
+| Clicking it queues the block | PASS |
+| Popup approval preview matches the live block | PASS |
+| Simulation mode executes nothing | PASS (`Simulated (not executed)`) |
+| Real execution returns the live output | PASS (`BRIDGE_LIVE_OK`) |
+| Execution reported Completed | PASS |
+| Result inserted into the same live conversation | PASS |
+
+This run is what found and fixed the live-UI differences listed in `CHANGELOG.md`
+(assistant-turn markup, hidden composer, send-button label).
+
+## Manual replay checklist
 
 1. Open Brave with the extension loaded (`brave://extensions` → Developer mode →
    *Load unpacked* → `%LOCALAPPDATA%\ChatGptPowerShellBridge\app\extension`).
@@ -119,6 +150,8 @@ extensions, without any change to the profile or shortcuts.
    conversations; press **Stop all** while a `Start-Sleep 60` command runs and confirm
    `Cancelled`.
 
-Until these steps are performed on a signed-in session, the core browser communication
-gate stays **pending** in `PROJECT_STATUS.md`, and this release stays a release
-candidate.
+The automated live run above already performed the equivalent of steps 1–7 on a
+signed-in session, so the browser gate is **met**. The checklist remains for manually
+replaying it, for example after a ChatGPT UI change, and steps 4–6 of the cross-
+conversation and emergency-stop behaviour are covered by the replica acceptance run
+(18/18 in Brave and Edge).

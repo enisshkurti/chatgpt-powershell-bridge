@@ -1,6 +1,6 @@
 # Test report
 
-**Version:** 1.0.1 (release candidate `v1.0.1-rc.3`)
+**Version:** 1.0.1 (stable)
 **Date:** 2026-12-05
 **Environment:** Windows 11 build 26100, Python 3.13.17, Node 24.22.2,
 Windows PowerShell 5.1.26100.9818, PowerShell 7.7.0, Brave 158.1.100.62,
@@ -18,14 +18,20 @@ Microsoft Edge 158.0.4370.61, Google Chrome 158.0.8127.108
 | Browser acceptance — Edge | PASS | 18/18 checks |
 | Browser acceptance — Chrome | BLOCKED | 0 checks could run (see below) |
 | Live-origin smoke (chatgpt.com, signed out) | PASS | 5/5 checks |
+| Live ChatGPT round trip (chatgpt.com, **signed in**) | PASS | 13/13 checks |
 | Installer verification (archive-based) | PASS | 7/7 checks |
 | Standalone executable | PASS | `--version` 1.0.1, framed HELLO/PREPARE/EXECUTE |
 | Windows 10 | NOT TESTED | no Windows 10 host available |
 | Archive reproducibility | PASS (text archives) | extension zip identical to the CI build |
 
-Totals: **133 automated checks passed, 1 skipped, 0 failed** (87 Python + 21 Node +
-18 Brave + 18 Edge + 5 live + 7 installer − overlaps counted once). The arithmetic is
-spelled out under *Reconciliation* so the number can be reproduced.
+Totals: **146 automated checks passed, 1 skipped, 0 failed** (87 Python + 21 Node +
+18 Brave + 18 Edge + 5 live smoke + 13 live round trip + 7 installer − overlaps counted
+once). The arithmetic is spelled out under *Reconciliation* so the number can be
+reproduced.
+
+The live round trip was run against a signed-in session on the real `chatgpt.com` with
+an unmodified installed extension in an isolated Brave profile; it is the run that also
+proved the detection and insertion paths on the current ChatGPT UI.
 
 ## Commands and observed output
 
